@@ -1,0 +1,10 @@
+﻿config_version=5
+
+[application]
+
+config/name="Arena FPS Adaptive Rendering"
+config/features=PackedStringArray("Forward Plus")
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
