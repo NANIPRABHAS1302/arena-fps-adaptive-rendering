@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "project": "ARENA X",
+  "reference_hp": 100,
+  "magazine_tiers": [
+    { "tier": 1, "name": "Magazine L1 (Standard)", "capacity_example": 20, "weight_bonus_kg": 0.0 },
+    { "tier": 2, "name": "Magazine L2 (Extended)", "capacity_example": 30, "weight_bonus_kg": 0.35 },
+    { "tier": 3, "name": "Magazine L3 (High-Capacity)", "capacity_example": 40, "weight_bonus_kg": 0.65 }
+  ],
+  "ammo_families": [
+    { "ammo_id": "ammo_light", "name": "Light Ammo", "unit_weight_kg": 0.012, "max_stack": 180 },
+    { "ammo_id": "ammo_standard", "name": "Standard Ammo", "unit_weight_kg": 0.015, "max_stack": 180 },
+    { "ammo_id": "ammo_precision", "name": "Precision Ammo", "unit_weight_kg": 0.024, "max_stack": 60 },
+    { "ammo_id": "ammo_heavy", "name": "Heavy Ammo", "unit_weight_kg": 0.032, "max_stack": 90 },
+    { "ammo_id": "ammo_shell", "name": "Shell Ammo", "unit_weight_kg": 0.045, "max_stack": 48 },
+    { "ammo_id": "ammo_launcher", "name": "Launcher Charge", "unit_weight_kg": 1.200, "max_stack": 4 },
+    { "ammo_id": "ammo_energy", "name": "Energy Cell", "unit_weight_kg": 0.080, "max_stack": 80 }
+  ],
+  "weapons": [
+    { "id": "ar_mk1", "name": "Assault Rifle", "category": "RIFLE", "base_damage": 24, "fire_interval_sec": 0.10, "mag_capacity": 30, "ammo_id": "ammo_standard", "weight_kg": 3.4, "range": "medium" },
+    { "id": "br_vanguard", "name": "Battle Rifle", "category": "BATTLE_RIFLE", "base_damage": 32, "fire_interval_sec": 0.18, "mag_capacity": 20, "ammo_id": "ammo_heavy", "weight_kg": 4.1, "range": "medium" },
+    { "id": "smg_vector", "name": "Compact SMG", "category": "SMG", "base_damage": 14, "fire_interval_sec": 0.07, "mag_capacity": 32, "ammo_id": "ammo_light", "weight_kg": 2.3, "range": "close" },
+    { "id": "shotgun_pump", "name": "Pump Shotgun", "category": "SHOTGUN", "base_damage": 42, "fire_interval_sec": 0.83, "mag_capacity": 8, "ammo_id": "ammo_shell", "weight_kg": 3.8, "range": "close" },
+    { "id": "dmr_marksman", "name": "Marksman Rifle", "category": "MARKSMAN", "base_damage": 38, "fire_interval_sec": 0.28, "mag_capacity": 15, "ammo_id": "ammo_precision", "weight_kg": 4.3, "range": "long" },
+    { "id": "sniper_l96", "name": "Precision Sniper", "category": "SNIPER", "base_damage": 75, "fire_interval_sec": 1.25, "mag_capacity": 5, "ammo_id": "ammo_precision", "weight_kg": 5.4, "range": "long" },
+    { "id": "pistol_tac", "name": "Tactical Pistol", "category": "PISTOL", "base_damage": 20, "fire_interval_sec": 0.22, "mag_capacity": 12, "ammo_id": "ammo_light", "weight_kg": 1.1, "range": "close" },
+    { "id": "revolver_six", "name": "Classic Revolver", "category": "REVOLVER", "base_damage": 30, "fire_interval_sec": 0.42, "mag_capacity": 6, "ammo_id": "ammo_heavy", "weight_kg": 1.35, "range": "close" },
+    { "id": "launcher_pulse", "name": "Arc Launcher", "category": "LAUNCHER", "base_damage": 65, "fire_interval_sec": 1.85, "mag_capacity": 2, "ammo_id": "ammo_launcher", "weight_kg": 6.2, "range": "medium" },
+    { "id": "energy_carbine", "name": "Plasma Carbine", "category": "ENERGY", "base_damage": 28, "fire_interval_sec": 0.14, "mag_capacity": 24, "ammo_id": "ammo_energy", "weight_kg": 3.2, "range": "medium" },
+    { "id": "melee_knife", "name": "Combat Knife", "category": "MELEE_KNIFE", "base_damage": 24, "fire_interval_sec": 0.36, "mag_capacity": 0, "ammo_id": "", "weight_kg": 0.4, "range": "close" },
+    { "id": "melee_machete", "name": "Field Machete", "category": "MELEE_MACHETE", "base_damage": 28, "fire_interval_sec": 0.48, "mag_capacity": 0, "ammo_id": "", "weight_kg": 0.9, "range": "close" },
+    { "id": "melee_bat", "name": "Baseball Bat", "category": "MELEE_BAT", "base_damage": 18, "fire_interval_sec": 0.52, "mag_capacity": 0, "ammo_id": "", "weight_kg": 1.2, "range": "close" },
+    { "id": "melee_pan", "name": "Cast Iron Pan", "category": "MELEE_PAN", "base_damage": 16, "fire_interval_sec": 0.55, "mag_capacity": 0, "ammo_id": "", "weight_kg": 1.5, "range": "close" },
+    { "id": "melee_axe", "name": "Survival Axe", "category": "MELEE_AXE", "base_damage": 30, "fire_interval_sec": 0.62, "mag_capacity": 0, "ammo_id": "", "weight_kg": 1.8, "range": "close" },
+    { "id": "melee_sword", "name": "Tactical Katana", "category": "MELEE_SWORD", "base_damage": 35, "fire_interval_sec": 0.56, "mag_capacity": 0, "ammo_id": "", "weight_kg": 1.4, "range": "close" }
+  ]
+}

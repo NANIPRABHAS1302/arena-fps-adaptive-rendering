@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_overlay.gd" id="2_inv_overlay"]
@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://scripts/ui/match_hud_widget.gd" id="8_match_hud"]
 [ext_resource type="PackedScene" path="res://scenes/match_overlay.tscn" id="9_match_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/lan_lobby_overlay.tscn" id="10_lan_lobby"]
+[ext_resource type="Script" path="res://scripts/ui/research_hud_widget.gd" id="11_research_hud"]
+[ext_resource type="PackedScene" path="res://scenes/settings_menu.tscn" id="12_settings_menu"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.08, 0.11, 0.78)
@@ -1083,4 +1085,68 @@ theme_override_constants/separation = 3
 
 [node name="MatchOverlay" parent="Root" instance=ExtResource("9_match_overlay")]
 
+[node name="ResearchHUDWidget" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("11_research_hud")
+
+[node name="ResearchPanel" type="PanelContainer" parent="Root/ResearchHUDWidget"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 168.0
+offset_right = 472.0
+offset_bottom = 198.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/ResearchHUDWidget/ResearchPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 4
+
+[node name="ResearchLabel" type="Label" parent="Root/ResearchHUDWidget/ResearchPanel/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 11
+text = "Adaptive: OFF [F6] | Scale: 1.00 | GPU: 0.0 ms | CPU: 0.0 ms | BALANCED | [F7] Bench"
+
+[node name="BenchBanner" type="PanelContainer" parent="Root/ResearchHUDWidget"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -225.0
+offset_top = 146.0
+offset_right = 225.0
+offset_bottom = 178.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/ResearchHUDWidget/BenchBanner"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 5
+
+[node name="BenchLabel" type="Label" parent="Root/ResearchHUDWidget/BenchBanner/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.36, 1)
+theme_override_font_sizes/font_size = 13
+text = "BENCH RECORDING..."
+horizontal_alignment = 1
+
 [node name="LANLobbyOverlay" parent="Root" instance=ExtResource("10_lan_lobby")]
+
+[node name="SettingsMenu" parent="Root" instance=ExtResource("12_settings_menu")]

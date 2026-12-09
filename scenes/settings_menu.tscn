@@ -1,0 +1,156 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/settings_menu.gd" id="1_settings"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings_panel"]
+bg_color = Color(0.05, 0.07, 0.11, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.72, 0.98, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="SettingsMenu" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.02, 0.04, 0.62)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -290.0
+offset_top = -215.0
+offset_right = 290.0
+offset_bottom = 215.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_settings_panel")
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 19
+text = "SETTINGS & ADAPTIVE RENDERING BENCHMARK  [Esc]"
+horizontal_alignment = 1
+
+[node name="Grid" type="GridContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="ResLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "Display Resolution:"
+
+[node name="ResOption" type="OptionButton" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TargetFpsLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "Target FPS:"
+
+[node name="TargetFpsOption" type="OptionButton" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FpsCapLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "FPS Cap:"
+
+[node name="FpsCapOption" type="OptionButton" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VsyncLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "VSync:"
+
+[node name="VsyncOption" type="OptionButton" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ModeLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "Adaptive Mode [F6]:"
+
+[node name="ModeOption" type="OptionButton" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ScenarioLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "Benchmark Scenario:"
+
+[node name="ScenarioOption" type="OptionButton" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StatusLabel" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Client-side research isolated from gameplay & network authority."
+horizontal_alignment = 1
+
+[node name="BenchRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SingleBenchBtn" type="Button" parent="Panel/Margin/VBox/BenchRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Run Single Capture [F7]"
+
+[node name="SuiteBenchBtn" type="Button" parent="Panel/Margin/VBox/BenchRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Run Full Suite (OFF/RULE/PID)"
+
+[node name="BtnRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ApplyBtn" type="Button" parent="Panel/Margin/VBox/BtnRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Apply & Save"
+
+[node name="ResumeBtn" type="Button" parent="Panel/Margin/VBox/BtnRow"]
+layout_mode = 2
+text = "Resume [Esc]"

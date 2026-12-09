@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
@@ -10,6 +10,11 @@
 [ext_resource type="Script" path="res://scripts/network/room_manager.gd" id="8_room_mgr"]
 [ext_resource type="Script" path="res://scripts/network/match_sync_bridge.gd" id="9_sync_bridge"]
 [ext_resource type="Script" path="res://scripts/network/dedicated_server.gd" id="10_ded_srv"]
+[ext_resource type="Script" path="res://scripts/rendering_research/bottleneck_diagnostics.gd" id="11_diag"]
+[ext_resource type="Script" path="res://scripts/rendering_research/frame_monitor.gd" id="12_frame_mon"]
+[ext_resource type="Script" path="res://scripts/rendering_research/quality_controller.gd" id="13_qual_ctrl"]
+[ext_resource type="Script" path="res://scripts/rendering_research/telemetry.gd" id="14_telemetry"]
+[ext_resource type="Script" path="res://scripts/rendering_research/benchmark_runner.gd" id="15_bench_run"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("6_map_ctrl")
@@ -55,6 +60,29 @@ room_manager_path = NodePath("../RoomManager")
 map_controller_path = NodePath("..")
 match_director_path = NodePath("../MatchDirector")
 spawner_path = NodePath("../EnemySpawner")
+
+[node name="BottleneckDiagnostics" type="Node" parent="."]
+script = ExtResource("11_diag")
+
+[node name="FrameMonitor" type="Node" parent="."]
+script = ExtResource("12_frame_mon")
+
+[node name="QualityController" type="Node" parent="."]
+script = ExtResource("13_qual_ctrl")
+frame_monitor_path = NodePath("../FrameMonitor")
+diagnostics_path = NodePath("../BottleneckDiagnostics")
+
+[node name="ResearchTelemetry" type="Node" parent="."]
+script = ExtResource("14_telemetry")
+
+[node name="BenchmarkRunner" type="Node3D" parent="."]
+script = ExtResource("15_bench_run")
+frame_monitor_path = NodePath("../FrameMonitor")
+diagnostics_path = NodePath("../BottleneckDiagnostics")
+quality_controller_path = NodePath("../QualityController")
+telemetry_path = NodePath("../ResearchTelemetry")
+map_controller_path = NodePath("..")
+player_path = NodePath("../Player")
 
 [node name="HUD" parent="." instance=ExtResource("2_hud")]
 player_path = NodePath("../Player")

@@ -17,25 +17,22 @@ static func get_preset(tier: Tier) -> Dictionary:
 			"render_scale": 0.65,
 			"shadow_atlas_size": 1024,
 			"msaa_3d": Viewport.MSAA_DISABLED,
-			"particle_ratio": 0.5,
-			"lod_bias": 1.5,
+			"particle_ratio": 0.50,
 		}
 	if tier == Tier.MEDIUM:
 		return {
 			"tier_name": "MEDIUM",
 			"render_scale": 0.80,
 			"shadow_atlas_size": 2048,
-			"msaa_3d": Viewport.MSAA_2X,
+			"msaa_3d": Viewport.MSAA_DISABLED,
 			"particle_ratio": 0.75,
-			"lod_bias": 1.0,
 		}
 	return {
 		"tier_name": "HIGH",
 		"render_scale": 1.00,
 		"shadow_atlas_size": 4096,
-		"msaa_3d": Viewport.MSAA_4X,
-		"particle_ratio": 1.0,
-		"lod_bias": 0.75,
+		"msaa_3d": Viewport.MSAA_2X,
+		"particle_ratio": 1.00,
 	}
 
 
