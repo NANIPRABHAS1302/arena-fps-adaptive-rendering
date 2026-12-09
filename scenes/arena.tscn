@@ -536,3 +536,23 @@ quantity = 60
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.45, -6.2)
 preset_id = "medkit"
 quantity = 1
+
+[node name="PickupTacticalVest" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 9.5)
+preset_id = "vest_tactical"
+quantity = 1
+
+[node name="PickupHoloOptic" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.45, 7.5)
+preset_id = "optic_holo_2x"
+quantity = 1
+
+[node name="PickupCompensator" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.45, 7.5)
+preset_id = "barrel_compensator"
+quantity = 1
+
+[node name="PickupScoutScope" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, -1.4)
+preset_id = "optic_scout_3x"
+quantity = 1

@@ -20,7 +20,9 @@ const MODE_NAMES: Array[String] = ["FPS", "TPS"]
 @export var tps_fov: float = 75.0
 @export var tps_shoulder_offset: Vector3 = Vector3(0.55, 0.12, 0.0)
 @export var tps_spring_length: float = 2.6
+@export var tps_ads_spring_length: float = 1.75
 @export var tps_collision_margin: float = 0.25
+@export var ads_lerp_speed: float = 14.0
 
 @onready var fps_camera: Camera3D = $FirstPersonCamera
 @onready var tps_spring_arm: SpringArm3D = $ThirdPersonSpringArm
@@ -35,6 +37,10 @@ var _target_yaw: float = 0.0
 var _target_pitch: float = 0.0
 var _current_yaw: float = 0.0
 var _current_pitch: float = 0.0
+var _recoil_yaw: float = 0.0
+var _recoil_pitch: float = 0.0
+var _is_ads: bool = false
+var _ads_fov_multiplier: float = 0.82
 
 
 ## Binds the rig to the owning CharacterBody3D and third-person visual root.
@@ -74,22 +80,58 @@ func apply_look_delta(relative_motion: Vector2) -> void:
 	)
 
 
-## Smoothly interpolates yaw on the owning body and pitch on this camera rig.
+## Smoothly interpolates yaw, pitch, recoil offset, and ADS FOV/spring zoom each frame.
 func step_look(delta: float) -> void:
 	var blend: float = 1.0 - exp(-mouse_smooth_speed * delta)
 	_current_yaw = lerpf(_current_yaw, _target_yaw, blend)
 	_current_pitch = lerpf(_current_pitch, _target_pitch, blend)
+	var max_pitch_rad: float = deg_to_rad(max_pitch_degrees)
 	if _owner_body != null:
-		_owner_body.rotation.y = _current_yaw
-	rotation.x = _current_pitch
+		_owner_body.rotation.y = _current_yaw + _recoil_yaw
+	rotation.x = clampf(_current_pitch + _recoil_pitch, -max_pitch_rad, max_pitch_rad)
+
+	var ads_blend: float = 1.0 - exp(-ads_lerp_speed * delta)
+	var target_fps_fov: float = fps_fov * (_ads_fov_multiplier if _is_ads else 1.0)
+	var target_tps_fov: float = tps_fov * (_ads_fov_multiplier if _is_ads else 1.0)
+	if fps_camera != null:
+		fps_camera.fov = lerpf(fps_camera.fov, target_fps_fov, ads_blend)
+	if tps_camera != null:
+		tps_camera.fov = lerpf(tps_camera.fov, target_tps_fov, ads_blend)
+	if tps_spring_arm != null:
+		var target_arm: float = tps_ads_spring_length if _is_ads else tps_spring_length
+		tps_spring_arm.spring_length = lerpf(tps_spring_arm.spring_length, target_arm, ads_blend)
 
 
-## Resets camera yaw and pitch immediately (used on player respawn).
+## Sets Aim Down Sights zoom state and FOV multiplier across both FPS and TPS cameras.
+func set_ads(active: bool, fov_multiplier: float = 0.82) -> void:
+	var clamped_mult: float = clampf(fov_multiplier, 0.25, 1.0)
+	var changed: bool = _is_ads != active
+	_is_ads = active
+	_ads_fov_multiplier = clamped_mult
+	if changed:
+		EventBus.emit_ads_state(_is_ads)
+
+
+## Returns true while Aim Down Sights is active.
+func is_ads() -> bool:
+	return _is_ads
+
+
+## Applies transient visual recoil offsets (radians) driven by RecoilController.
+func set_recoil_offset(yaw_rad: float, pitch_rad: float) -> void:
+	_recoil_yaw = yaw_rad
+	_recoil_pitch = pitch_rad
+
+
+## Resets camera yaw, pitch, recoil, and ADS state immediately (used on player respawn).
 func reset_look(yaw_radians: float) -> void:
 	_target_yaw = yaw_radians
 	_current_yaw = yaw_radians
 	_target_pitch = 0.0
 	_current_pitch = 0.0
+	_recoil_yaw = 0.0
+	_recoil_pitch = 0.0
+	set_ads(false, 1.0)
 	if _owner_body != null:
 		_owner_body.rotation.y = yaw_radians
 	rotation.x = 0.0

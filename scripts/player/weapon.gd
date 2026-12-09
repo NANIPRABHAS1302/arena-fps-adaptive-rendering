@@ -1,7 +1,7 @@
 class_name WeaponSystem
 extends Node3D
-## Equipment-driven weapon controller reading active slots (Primary 1, Primary 2,
-## Sidearm Pistol, Melee Knife) from InventoryComponent and aiming via CameraRig.
+## Equipment-driven weapon controller integrating InventoryComponent slots (1-4),
+## CameraRig ADS zoom, RecoilController dynamic spread/kick, and DamagePipeline.
 
 signal weapon_changed(weapon_name: String, mag_ammo: int, mag_size: int, reserve_ammo: int)
 signal ammo_changed(mag_ammo: int, mag_size: int, reserve_ammo: int, is_reloading: bool)
@@ -17,6 +17,7 @@ signal hit_confirmed(is_target: bool)
 
 @onready var weapon_mesh: MeshInstance3D = $WeaponMesh
 @onready var muzzle_point: Marker3D = $MuzzlePoint
+@onready var recoil_controller: RecoilController = get_node_or_null("RecoilController") as RecoilController
 
 var _camera_rig: CameraRig = null
 var _owner_player: PlayerController = null
@@ -31,9 +32,11 @@ var _total_score: int = 0
 var _rest_mesh_position: Vector3 = Vector3.ZERO
 var _viewmodel_material: StandardMaterial3D = null
 
-
-## Initializes CameraRig, PlayerController, and InventoryComponent bindings.
+## Initializes CameraRig, PlayerController, RecoilController, and InventoryComponent.
 func _ready() -> void:
+	if recoil_controller == null:
+		recoil_controller = RecoilController.new()
+		add_child(recoil_controller)
 	_resolve_owner_nodes()
 	_was_mouse_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if weapon_mesh != null:
@@ -43,7 +46,6 @@ func _ready() -> void:
 		weapon_mesh.material_override = _viewmodel_material
 	_apply_viewmodel_style()
 	emit_state()
-
 
 ## Routes weapon slot keys (`1`-`4`) and manual reload (`R`) while cursor is captured.
 func _unhandled_input(event: InputEvent) -> void:
@@ -62,8 +64,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_R:
 			start_reload()
 
-
-## Updates cooldowns, reload timers, firing triggers, and recoil recovery each frame.
+## Updates cooldowns, reload timers, ADS zoom, recoil recovery, and firing each frame.
 func _process(delta: float) -> void:
 	_cooldown_timer = maxf(0.0, _cooldown_timer - delta)
 	if _is_reloading:
@@ -71,16 +72,16 @@ func _process(delta: float) -> void:
 		if _reload_timer <= 0.0:
 			_finish_reload()
 	if weapon_mesh != null:
-		weapon_mesh.position = weapon_mesh.position.lerp(
-			_rest_mesh_position, clampf(recoil_recovery_speed * delta, 0.0, 1.0)
-		)
+		weapon_mesh.position = weapon_mesh.position.lerp(_rest_mesh_position, clampf(recoil_recovery_speed * delta, 0.0, 1.0))
+	if recoil_controller != null and _camera_rig != null:
+		var offsets: Vector2 = recoil_controller.step_recovery(delta)
+		_camera_rig.set_recoil_offset(offsets.x, offsets.y)
 	var is_captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	var can_fire: bool = is_captured and _was_mouse_captured
+	var can_act: bool = is_captured and _was_mouse_captured and not _is_player_blocked()
 	_was_mouse_captured = is_captured
-	if not can_fire or _is_reloading or _is_player_blocked():
-		return
 	var active: ItemData = _get_active_weapon()
-	if active == null:
+	_update_ads_state(can_act, active)
+	if not can_act or _is_reloading or active == null:
 		return
 	var triggered: bool = Input.is_action_pressed(&"fire") if active.is_automatic else Input.is_action_just_pressed(&"fire")
 	if triggered and _cooldown_timer <= 0.0:
@@ -91,12 +92,16 @@ func switch_weapon(index: int) -> void:
 	if _inventory != null:
 		_inventory.select_slot(index)
 
-## Fires the equipped firearm or executes a short-range melee slash along CameraRig aim.
+## Fires the equipped firearm or melee slash with dynamic spread, recoil, and DamagePipeline.
 func try_fire() -> void:
 	var active: ItemData = _get_active_weapon()
 	if active == null or _is_reloading or _cooldown_timer > 0.0:
 		return
 	var slot_idx: int = _inventory.get_active_slot()
+	var mods: Dictionary = _inventory.get_active_attachment_modifiers()
+	var is_ads: bool = _camera_rig != null and _camera_rig.is_ads()
+	var is_crouching: bool = _owner_player != null and _owner_player.is_crouching()
+	var dynamic_spread: float = _compute_current_spread(active, mods, is_ads, is_crouching)
 	if active.uses_ammo():
 		var mag: int = _inventory.get_slot_mag_ammo(slot_idx)
 		if mag <= 0:
@@ -106,28 +111,32 @@ func try_fire() -> void:
 		if weapon_mesh != null and is_visible_in_tree():
 			weapon_mesh.position.z = _rest_mesh_position.z + recoil_kick_distance
 			_vfx.spawn_muzzle_flash(get_tree(), muzzle_point, muzzle_flash_lifetime)
+		_apply_firearm_recoil(active, mods, is_ads, is_crouching)
 	elif weapon_mesh != null and is_visible_in_tree():
 		weapon_mesh.position.z = _rest_mesh_position.z - melee_lunge_distance
 	_cooldown_timer = active.fire_interval
-	_fire_hitscan_rays(active)
-	fired.emit(active.crosshair_kick, active.spread_degrees)
+	_fire_hitscan_rays(active, dynamic_spread)
+	fired.emit(active.crosshair_kick * float(mods["vertical_recoil_multiplier"]) * (0.65 if is_ads else 1.0), dynamic_spread)
 	_emit_ammo()
 	if active.uses_ammo() and _inventory.get_slot_mag_ammo(slot_idx) == 0 and _inventory.get_ammo_count(active.ammo_type_id) > 0:
 		start_reload()
 
-## Starts reloading the active firearm when magazine is below capacity and reserve exists.
+## Starts reloading the active firearm when below effective magazine capacity.
 func start_reload() -> void:
 	var active: ItemData = _get_active_weapon()
 	if active == null or not active.uses_ammo() or _is_reloading:
 		return
 	var slot_idx: int = _inventory.get_active_slot()
-	if _inventory.get_slot_mag_ammo(slot_idx) >= active.mag_size or _inventory.get_ammo_count(active.ammo_type_id) <= 0:
+	var eff_mag: int = _inventory.get_effective_mag_size(slot_idx)
+	if _inventory.get_slot_mag_ammo(slot_idx) >= eff_mag or _inventory.get_ammo_count(active.ammo_type_id) <= 0:
 		return
 	_is_reloading = true
 	_reload_timer = active.reload_time
+	if _camera_rig != null:
+		_camera_rig.set_ads(false, 1.0)
 	_emit_ammo()
 
-## Emits current active weapon, ammo pool, and score state to HUD listeners.
+## Emits current active weapon, effective magazine capacity, ammo pool, and score to HUD.
 func emit_state() -> void:
 	var active: ItemData = _get_active_weapon()
 	if active == null:
@@ -135,7 +144,7 @@ func emit_state() -> void:
 	var slot_idx: int = _inventory.get_active_slot()
 	weapon_changed.emit(
 		active.display_name, _inventory.get_slot_mag_ammo(slot_idx),
-		active.mag_size, _inventory.get_ammo_count(active.ammo_type_id)
+		_inventory.get_effective_mag_size(slot_idx), _inventory.get_ammo_count(active.ammo_type_id)
 	)
 	_emit_ammo()
 	score_changed.emit(_total_score, 0)
@@ -145,19 +154,52 @@ func get_active_spread_degrees() -> float:
 	var active: ItemData = _get_active_weapon()
 	return active.spread_degrees if active != null else 0.6
 
-## Resets weapon score, timers, and visual styling on player respawn.
+## Resets weapon score, timers, recoil offsets, ADS state, and viewmodel styling on respawn.
 func reset_loadout() -> void:
 	_cooldown_timer = 0.0
 	_reload_timer = 0.0
 	_is_reloading = false
 	_total_score = 0
+	if recoil_controller != null:
+		recoil_controller.reset()
+	if _camera_rig != null:
+		_camera_rig.set_recoil_offset(0.0, 0.0)
+		_camera_rig.set_ads(false, 1.0)
 	_apply_viewmodel_style()
 	emit_state()
+
+func _update_ads_state(can_act: bool, active: ItemData) -> void:
+	if _camera_rig == null:
+		return
+	var wants_ads: bool = can_act and not _is_reloading and active != null and active.uses_ammo() and Input.is_action_pressed(&"aim_ads")
+	var fov_mult: float = float(_inventory.get_active_attachment_modifiers()["ads_fov_multiplier"]) if (wants_ads and _inventory != null) else 1.0
+	_camera_rig.set_ads(wants_ads, fov_mult)
+
+func _compute_current_spread(active: ItemData, mods: Dictionary, is_ads: bool, is_crouching: bool) -> float:
+	if recoil_controller == null:
+		return active.spread_degrees
+	var horiz_speed: float = Vector2(_owner_player.velocity.x, _owner_player.velocity.z).length() if _owner_player != null else 0.0
+	return recoil_controller.compute_dynamic_spread(
+		active.spread_degrees, is_crouching, horiz_speed, is_ads, float(mods["spread_multiplier"])
+	)
+
+func _apply_firearm_recoil(active: ItemData, mods: Dictionary, is_ads: bool, is_crouching: bool) -> void:
+	if recoil_controller == null or _camera_rig == null:
+		return
+	var offsets: Vector2 = recoil_controller.apply_shot_recoil(
+		active.recoil_vertical_deg, active.recoil_horizontal_deg,
+		float(mods["vertical_recoil_multiplier"]), float(mods["horizontal_recoil_multiplier"]), is_ads, is_crouching
+	)
+	_camera_rig.set_recoil_offset(offsets.x, offsets.y)
 
 func _on_active_slot_changed(_slot_index: int, _weapon_item: ItemData) -> void:
 	_is_reloading = false
 	_reload_timer = 0.0
 	_cooldown_timer = 0.14
+	if recoil_controller != null:
+		recoil_controller.reset()
+	if _camera_rig != null:
+		_camera_rig.set_ads(false, 1.0)
 	_apply_viewmodel_style()
 	emit_state()
 
@@ -170,7 +212,7 @@ func _emit_ammo() -> void:
 		return
 	var slot_idx: int = _inventory.get_active_slot()
 	ammo_changed.emit(
-		_inventory.get_slot_mag_ammo(slot_idx), active.mag_size,
+		_inventory.get_slot_mag_ammo(slot_idx), _inventory.get_effective_mag_size(slot_idx),
 		_inventory.get_ammo_count(active.ammo_type_id), _is_reloading
 	)
 
@@ -181,13 +223,12 @@ func _finish_reload() -> void:
 	if active == null or not active.uses_ammo():
 		return
 	var slot_idx: int = _inventory.get_active_slot()
-	var current_mag: int = _inventory.get_slot_mag_ammo(slot_idx)
-	var loaded: int = _inventory.consume_ammo(active.ammo_type_id, active.mag_size - current_mag)
-	_inventory.set_slot_mag_ammo(slot_idx, current_mag + loaded)
+	var cur_mag: int = _inventory.get_slot_mag_ammo(slot_idx)
+	var loaded: int = _inventory.consume_ammo(active.ammo_type_id, maxi(0, _inventory.get_effective_mag_size(slot_idx) - cur_mag))
+	_inventory.set_slot_mag_ammo(slot_idx, cur_mag + loaded)
 	_emit_ammo()
 
-
-func _fire_hitscan_rays(active: ItemData) -> void:
+func _fire_hitscan_rays(active: ItemData, spread_degrees: float) -> void:
 	if _camera_rig == null or _camera_rig.get_active_camera() == null:
 		return
 	var cam_basis: Basis = _camera_rig.get_active_camera().global_transform.basis
@@ -195,7 +236,7 @@ func _fire_hitscan_rays(active: ItemData) -> void:
 	var origin: Vector3 = aim["origin"]
 	var forward: Vector3 = aim["direction"]
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var spread_tan: float = tan(deg_to_rad(active.spread_degrees))
+	var spread_tan: float = tan(deg_to_rad(spread_degrees))
 	var earned_this_shot: int = 0
 	var hit_any: bool = false
 	for _ray_i: int in range(active.pellets):
@@ -207,15 +248,11 @@ func _fire_hitscan_rays(active: ItemData) -> void:
 		var result: Dictionary = space_state.intersect_ray(query)
 		if result.is_empty():
 			continue
-		var collider: Object = result["collider"]
-		var is_combat: bool = collider is EnemyUnit or collider is PracticeTarget
+		var hit_info: Dictionary = DamagePipeline.apply_weapon_hit(result["collider"], result["position"], active.damage)
+		var is_combat: bool = bool(hit_info["is_combat"])
 		_vfx.spawn_impact(get_tree(), result["position"], result["normal"], is_combat, 0.28 if is_combat else impact_lifetime)
-		if collider is EnemyUnit:
-			earned_this_shot += (collider as EnemyUnit).take_damage(active.damage)
-			hit_any = true
-		elif collider is PracticeTarget:
-			earned_this_shot += (collider as PracticeTarget).apply_hit(active.damage, result["position"])
-			hit_any = true
+		earned_this_shot += int(hit_info["score"])
+		hit_any = hit_any or is_combat
 	if earned_this_shot > 0:
 		_total_score += earned_this_shot
 		score_changed.emit(_total_score, earned_this_shot)

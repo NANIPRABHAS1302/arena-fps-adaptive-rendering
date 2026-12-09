@@ -12,15 +12,19 @@ signal alive_enemies_changed(alive_count: int, max_enemies: int)
 
 # Player State
 signal player_health_changed(current_health: int, max_health: int)
+signal player_armor_changed(current_armor: int, max_armor: int)
 signal player_died(participant_id: String)
 signal player_respawned(participant_id: String)
 signal player_posture_changed(posture_name: String)
 signal player_view_mode_changed(view_mode_name: String)
+signal ads_state_changed(is_ads: bool)
+signal damage_dealt(target_name: String, damage: float, is_headshot: bool)
 signal score_changed(total_score: int, delta_score: int)
 
 # Equipment & Inventory
 signal inventory_changed(current_weight_kg: float, max_weight_kg: float, item_count: int)
 signal active_slot_changed(slot_index: int, weapon_item: Resource)
+signal weapon_attachments_changed(slot_index: int, summary: String)
 signal interact_prompt_changed(prompt_text: String)
 signal inventory_overlay_toggled(is_open: bool)
 
@@ -51,6 +55,26 @@ func emit_player_posture(posture_name: String) -> void:
 ## Emits a player camera perspective change notification (`FPS` or `TPS`).
 func emit_player_view_mode(view_mode_name: String) -> void:
 	player_view_mode_changed.emit(view_mode_name)
+
+
+## Emits a player armor durability change notification.
+func emit_player_armor(current_armor: int, max_armor: int) -> void:
+	player_armor_changed.emit(current_armor, max_armor)
+
+
+## Emits a combat damage dispatch notification (with headshot flag).
+func emit_damage_dealt(target_name: String, damage: float, is_headshot: bool) -> void:
+	damage_dealt.emit(target_name, damage, is_headshot)
+
+
+## Emits an Aim Down Sights state change notification.
+func emit_ads_state(is_ads: bool) -> void:
+	ads_state_changed.emit(is_ads)
+
+
+## Emits a weapon attachment summary change for HUD badge display.
+func emit_weapon_attachments(slot_index: int, summary: String) -> void:
+	weapon_attachments_changed.emit(slot_index, summary)
 
 
 ## Emits an inventory weight/contents update notification.

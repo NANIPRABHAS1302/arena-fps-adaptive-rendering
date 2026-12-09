@@ -103,6 +103,10 @@ func _apply_visual_style() -> void:
 	var tint: Color = Color(0.85, 0.72, 0.25, 1.0)
 	if _item.category == ItemData.Category.CONSUMABLE:
 		tint = Color(0.22, 0.9, 0.45, 1.0)
+	elif _item.category == ItemData.Category.ATTACHMENT:
+		tint = Color(0.76, 0.42, 1.0, 1.0)
+	elif _item.category == ItemData.Category.ARMOR:
+		tint = Color(0.24, 0.56, 1.0, 1.0)
 	elif _item.item_id == "ammo_shotgun":
 		tint = Color(0.9, 0.28, 0.22, 1.0)
 	elif _item.item_id == "ammo_pistol":

@@ -1,7 +1,7 @@
 class_name InventoryComponent
 extends Node
-## Manages dedicated player weapon slots (`primary_1`, `primary_2`, `sidearm`, `melee`),
-## weight-limited backpack storage with stack merging, consumable usage, and world drops.
+## Manages player weapon slots (1-4), primary weapon attachments, armor & consumable
+## equipping, weight-limited backpack stacks, and physical world item drops.
 
 signal inventory_changed(current_weight_kg: float, max_weight_kg: float)
 signal active_slot_changed(slot_index: int, weapon_item: ItemData)
@@ -19,15 +19,14 @@ var _weapon_slots: Array[ItemData] = []
 var _slot_mag_ammo: Array[int] = [0, 0, 0, 0]
 var _active_slot: int = SLOT_PRIMARY_1
 var _backpack: Array[Dictionary] = []
+var _attachments: AttachmentLoadout = AttachmentLoadout.new()
 var _current_weight_kg: float = 0.0
-
 
 ## Initializes the default 4-slot loadout and starting reserve backpack supplies.
 func _ready() -> void:
 	reset_loadout()
 
-
-## Restores default weapons, full magazines, and starting ammo/medkit supplies.
+## Restores default weapons, magazines, cleared attachments, and starting backpack supplies.
 func reset_loadout() -> void:
 	_weapon_slots = [
 		ItemData.create_preset("rifle"), ItemData.create_preset("shotgun"),
@@ -35,6 +34,7 @@ func reset_loadout() -> void:
 	]
 	_slot_mag_ammo = [30, 8, 12, 0]
 	_active_slot = SLOT_PRIMARY_1
+	_attachments.clear()
 	_backpack.clear()
 	_add_without_notify(ItemData.create_preset("ammo_rifle"), 120)
 	_add_without_notify(ItemData.create_preset("ammo_shotgun"), 32)
@@ -43,17 +43,13 @@ func reset_loadout() -> void:
 	_sync_weight_and_emit()
 	_notify_active_slot()
 
-
 ## Selects an equipped weapon slot (`0`..`3`) and notifies weapon/HUD listeners.
 func select_slot(slot_index: int) -> bool:
-	if slot_index < 0 or slot_index >= SLOT_COUNT or slot_index == _active_slot:
-		return false
-	if _weapon_slots[slot_index] == null:
+	if slot_index < 0 or slot_index >= SLOT_COUNT or slot_index == _active_slot or _weapon_slots[slot_index] == null:
 		return false
 	_active_slot = slot_index
 	_notify_active_slot()
 	return true
-
 
 ## Returns true if at least one unit of `item` (or all `quantity` if non-stackable) fits weight.
 func can_add_item(item: ItemData, quantity: int = 1) -> bool:
@@ -61,7 +57,6 @@ func can_add_item(item: ItemData, quantity: int = 1) -> bool:
 		return false
 	var req: float = item.unit_weight_kg if item.stackable else item.unit_weight_kg * float(quantity)
 	return _current_weight_kg + req <= max_weight_kg + 0.001
-
 
 ## Adds up to `quantity` units into backpack stacks respecting `max_weight_kg`; returns added count.
 func add_item(item: ItemData, quantity: int = 1) -> int:
@@ -71,7 +66,6 @@ func add_item(item: ItemData, quantity: int = 1) -> int:
 	if added > 0:
 		_sync_weight_and_emit()
 	return added
-
 
 ## Removes up to `quantity` rounds matching `ammo_type_id` from backpack; returns consumed count.
 func consume_ammo(ammo_type_id: String, quantity: int) -> int:
@@ -95,88 +89,126 @@ func consume_ammo(ammo_type_id: String, quantity: int) -> int:
 		_sync_weight_and_emit()
 	return consumed
 
-
 ## Returns total reserve rounds in the backpack matching `ammo_type_id`.
 func get_ammo_count(ammo_type_id: String) -> int:
 	if ammo_type_id.is_empty():
 		return 0
 	var total: int = 0
 	for entry: Dictionary in _backpack:
-		var entry_item: ItemData = entry["item"] as ItemData
-		if entry_item != null and entry_item.item_id == ammo_type_id:
+		var item: ItemData = entry["item"] as ItemData
+		if item != null and item.item_id == ammo_type_id:
 			total += int(entry["quantity"])
 	return total
 
-
-## Uses a consumable stack at `backpack_index` to heal `player`; returns true if consumed.
+## Uses a consumable, equips armor, or attaches a weapon mod from `backpack_index`.
 func use_backpack_item(backpack_index: int, player: PlayerController) -> bool:
 	if player == null or backpack_index < 0 or backpack_index >= _backpack.size():
 		return false
 	var item: ItemData = _backpack[backpack_index]["item"] as ItemData
-	if item == null or item.category != ItemData.Category.CONSUMABLE:
+	if item == null:
 		return false
-	if not player.heal(item.heal_amount):
+	if item.category == ItemData.Category.ATTACHMENT:
+		return equip_attachment_from_backpack(backpack_index)
+	if item.category == ItemData.Category.ARMOR:
+		if not player.equip_armor(item.armor_amount):
+			return false
+		_decrement_backpack_entry(backpack_index, 1)
+		_sync_weight_and_emit()
+		return true
+	if item.category == ItemData.Category.CONSUMABLE and player.heal(item.heal_amount):
+		_decrement_backpack_entry(backpack_index, 1)
+		_sync_weight_and_emit()
+		return true
+	return false
+
+## Equips an ATTACHMENT item from `backpack_index` onto the active primary weapon (or Primary 1).
+func equip_attachment_from_backpack(backpack_index: int) -> bool:
+	if backpack_index < 0 or backpack_index >= _backpack.size():
 		return false
-	var next_qty: int = int(_backpack[backpack_index]["quantity"]) - 1
-	if next_qty <= 0:
-		_backpack.remove_at(backpack_index)
-	else:
-		_backpack[backpack_index]["quantity"] = next_qty
+	var item: ItemData = _backpack[backpack_index]["item"] as ItemData
+	if item == null or item.category != ItemData.Category.ATTACHMENT:
+		return false
+	var target_slot: int = _active_slot if _active_slot <= SLOT_PRIMARY_2 else SLOT_PRIMARY_1
+	var att: AttachmentData = AttachmentData.create_preset(item.attachment_id)
+	_decrement_backpack_entry(backpack_index, 1)
+	var replaced: AttachmentData = _attachments.equip(target_slot, att)
+	if replaced != null:
+		_backpack.append({"item": ItemData.create_preset(replaced.attachment_id), "quantity": 1})
 	_sync_weight_and_emit()
+	_emit_attachment_update(target_slot)
 	return true
 
+## Detaches an attachment from `slot_type` on the active primary weapon back into the backpack.
+func detach_attachment(slot_type: AttachmentData.SlotType) -> bool:
+	var target_slot: int = _active_slot if _active_slot <= SLOT_PRIMARY_2 else SLOT_PRIMARY_1
+	var removed: AttachmentData = _attachments.detach(target_slot, slot_type)
+	if removed == null:
+		return false
+	_backpack.append({"item": ItemData.create_preset(removed.attachment_id), "quantity": 1})
+	set_slot_mag_ammo(target_slot, get_slot_mag_ammo(target_slot))
+	_sync_weight_and_emit()
+	_emit_attachment_update(target_slot)
+	return true
 
 ## Drops a backpack stack (or ammo box chunk) as a physical LootPickup in front of the player.
 func drop_backpack_item(backpack_index: int, drop_origin: Vector3, drop_forward: Vector3) -> bool:
 	if loot_pickup_scene == null or backpack_index < 0 or backpack_index >= _backpack.size():
 		return false
-	var entry: Dictionary = _backpack[backpack_index]
-	var item: ItemData = entry["item"] as ItemData
-	var stack_qty: int = int(entry["quantity"])
+	var item: ItemData = _backpack[backpack_index]["item"] as ItemData
+	var stack_qty: int = int(_backpack[backpack_index]["quantity"])
 	if item == null or stack_qty <= 0:
 		return false
 	var drop_qty: int = mini(stack_qty, 30) if item.category == ItemData.Category.AMMO else 1
-	if stack_qty - drop_qty <= 0:
-		_backpack.remove_at(backpack_index)
-	else:
-		_backpack[backpack_index]["quantity"] = stack_qty - drop_qty
+	_decrement_backpack_entry(backpack_index, drop_qty)
 	_spawn_world_pickup(item, drop_qty, drop_origin, drop_forward)
 	_sync_weight_and_emit()
 	return true
-
 
 ## Drops the last item stack in the backpack (bound to quick-drop `G` key).
 func drop_last_item(drop_origin: Vector3, drop_forward: Vector3) -> bool:
 	return not _backpack.is_empty() and drop_backpack_item(_backpack.size() - 1, drop_origin, drop_forward)
 
-
 ## Returns the currently equipped `ItemData` weapon resource.
 func get_active_weapon() -> ItemData:
 	return _weapon_slots[_active_slot]
-
 
 ## Returns the active weapon slot index (`0`..`3`).
 func get_active_slot() -> int:
 	return _active_slot
 
-
 ## Returns the `ItemData` stored in weapon slot `slot_index` (`0`..`3`).
 func get_slot_weapon(slot_index: int) -> ItemData:
 	return _weapon_slots[slot_index] if slot_index >= 0 and slot_index < SLOT_COUNT else null
 
+## Returns effective magazine capacity for `slot_index` including any magazine attachment bonus.
+func get_effective_mag_size(slot_index: int) -> int:
+	var weapon: ItemData = get_slot_weapon(slot_index)
+	if weapon == null or not weapon.uses_ammo():
+		return 0
+	var mods: Dictionary = _attachments.get_modifiers(slot_index)
+	return weapon.mag_size + int(mods["mag_capacity_bonus"])
 
 ## Returns the current magazine round count for `slot_index`.
 func get_slot_mag_ammo(slot_index: int) -> int:
 	return _slot_mag_ammo[slot_index] if slot_index >= 0 and slot_index < SLOT_COUNT else 0
 
-
 ## Updates the current magazine round count for `slot_index`.
 func set_slot_mag_ammo(slot_index: int, amount: int) -> void:
-	if slot_index < 0 or slot_index >= SLOT_COUNT:
-		return
-	var weapon: ItemData = _weapon_slots[slot_index]
-	_slot_mag_ammo[slot_index] = clampi(amount, 0, weapon.mag_size if weapon != null else 0)
+	if slot_index >= 0 and slot_index < SLOT_COUNT:
+		_slot_mag_ammo[slot_index] = clampi(amount, 0, get_effective_mag_size(slot_index))
 
+## Returns aggregated attachment modifiers for the active weapon slot.
+func get_active_attachment_modifiers() -> Dictionary:
+	return _attachments.get_modifiers(_active_slot)
+
+## Returns equipped AttachmentData list for the active primary weapon slot.
+func get_active_attachments() -> Array[AttachmentData]:
+	var target_slot: int = _active_slot if _active_slot <= SLOT_PRIMARY_2 else SLOT_PRIMARY_1
+	return _attachments.get_attached_list(target_slot)
+
+## Returns the compact HUD badge summary for the active weapon's attachments.
+func get_active_attachment_summary() -> String:
+	return _attachments.get_summary_text(_active_slot) if _active_slot <= SLOT_PRIMARY_2 else "No Mod Slots"
 
 ## Returns a shallow copy of backpack item stacks for UI rendering.
 func get_backpack_entries() -> Array[Dictionary]:
@@ -185,22 +217,24 @@ func get_backpack_entries() -> Array[Dictionary]:
 		copy_list.append(entry.duplicate())
 	return copy_list
 
-
-## Returns total carried weight in kilograms (equipped weapons + backpack stacks).
+## Returns total carried weight in kilograms (weapons, attachments, and backpack).
 func get_current_weight_kg() -> float:
 	return _current_weight_kg
 
-
-## Returns the configured maximum carry weight in kilograms.
+## Returns configured maximum carry weight in kilograms.
 func get_max_weight_kg() -> float:
 	return max_weight_kg
 
+func _decrement_backpack_entry(index: int, amount: int) -> void:
+	var next_qty: int = int(_backpack[index]["quantity"]) - amount
+	if next_qty <= 0:
+		_backpack.remove_at(index)
+	else:
+		_backpack[index]["quantity"] = next_qty
 
 func _add_without_notify(item: ItemData, quantity: int) -> int:
 	var free_w: float = maxf(0.0, max_weight_kg - _current_weight_kg)
-	var max_fit: int = (
-		quantity if item.unit_weight_kg <= 0.0001 else int(floor((free_w + 0.001) / item.unit_weight_kg))
-	)
+	var max_fit: int = quantity if item.unit_weight_kg <= 0.0001 else int(floor((free_w + 0.001) / item.unit_weight_kg))
 	var to_add: int = mini(quantity, max_fit)
 	if to_add <= 0 or (not item.stackable and to_add < quantity):
 		return 0
@@ -223,7 +257,6 @@ func _add_without_notify(item: ItemData, quantity: int) -> int:
 	_recalculate_weight()
 	return to_add
 
-
 func _spawn_world_pickup(item: ItemData, quantity: int, drop_origin: Vector3, drop_forward: Vector3) -> void:
 	var pickup: LootPickup = loot_pickup_scene.instantiate() as LootPickup
 	if pickup == null:
@@ -235,9 +268,8 @@ func _spawn_world_pickup(item: ItemData, quantity: int, drop_origin: Vector3, dr
 	pickup.global_position = Vector3(drop_origin.x + flat_fwd.x * 1.4, maxf(0.45, drop_origin.y - 0.9), drop_origin.z + flat_fwd.z * 1.4)
 	pickup.configure(item, quantity)
 
-
 func _recalculate_weight() -> void:
-	var total: float = 0.0
+	var total: float = _attachments.get_total_weight_kg()
 	for weapon: ItemData in _weapon_slots:
 		if weapon != null:
 			total += weapon.unit_weight_kg
@@ -247,14 +279,17 @@ func _recalculate_weight() -> void:
 			total += item.unit_weight_kg * float(entry["quantity"])
 	_current_weight_kg = total
 
-
 func _sync_weight_and_emit() -> void:
 	_recalculate_weight()
 	inventory_changed.emit(_current_weight_kg, max_weight_kg)
 	EventBus.emit_inventory_changed(_current_weight_kg, max_weight_kg, _backpack.size())
 
-
 func _notify_active_slot() -> void:
 	var active_weapon: ItemData = _weapon_slots[_active_slot]
 	active_slot_changed.emit(_active_slot, active_weapon)
 	EventBus.active_slot_changed.emit(_active_slot, active_weapon)
+	_emit_attachment_update(_active_slot)
+
+func _emit_attachment_update(slot_index: int) -> void:
+	if slot_index == _active_slot:
+		EventBus.emit_weapon_attachments(_active_slot, get_active_attachment_summary())

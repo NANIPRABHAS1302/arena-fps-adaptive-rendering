@@ -1,11 +1,13 @@
 class_name InventoryOverlay
 extends Control
 ## Interactive backpack & equipment overlay toggled via `Tab` / `I`.
-## Displays equipped slots (1-4), backpack items with Use/Drop buttons, and live weight (kg).
+## Displays equipped weapon slots (1-4), active weapon attachments (Detach),
+## backpack items with Use/Equip/Drop buttons, and live weight (kg).
 
 @onready var weight_label: Label = $Panel/Margin/VBox/Header/WeightLabel
 @onready var weight_bar: ProgressBar = $Panel/Margin/VBox/WeightBar
 @onready var slots_box: VBoxContainer = $Panel/Margin/VBox/Columns/SlotsCol/SlotsBox
+@onready var mods_box: VBoxContainer = $Panel/Margin/VBox/Columns/SlotsCol/ModsBox
 @onready var backpack_box: VBoxContainer = $Panel/Margin/VBox/Columns/BagCol/Scroll/BackpackBox
 
 var _player: PlayerController = null
@@ -52,7 +54,7 @@ func set_overlay_open(open: bool) -> void:
 	EventBus.inventory_overlay_toggled.emit(visible)
 
 
-## Rebuilds the equipped slot summary, backpack item rows, and weight progress bar.
+## Rebuilds equipped slots, active weapon mods, backpack rows, and weight progress bar.
 func refresh() -> void:
 	if _inventory == null:
 		return
@@ -65,6 +67,7 @@ func refresh() -> void:
 		weight_bar.value = cur_w
 
 	_rebuild_equipped_slots()
+	_rebuild_active_mods()
 	_rebuild_backpack_rows()
 
 
@@ -87,6 +90,31 @@ func _rebuild_equipped_slots() -> void:
 		btn.pressed.connect(func() -> void: _inventory.select_slot(target_idx))
 		slots_box.add_child(btn)
 		idx += 1
+
+
+func _rebuild_active_mods() -> void:
+	if mods_box == null:
+		return
+	_clear_children(mods_box)
+	var mods: Array[AttachmentData] = _inventory.get_active_attachments()
+	if mods.is_empty():
+		var empty_lbl: Label = Label.new()
+		empty_lbl.text = "Iron Sights (no mods attached)"
+		mods_box.add_child(empty_lbl)
+		return
+	for att: AttachmentData in mods:
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var lbl: Label = Label.new()
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.text = "[%s] %s" % [att.get_slot_name(), att.display_name]
+		row.add_child(lbl)
+		var detach_btn: Button = Button.new()
+		detach_btn.text = "Detach"
+		var slot_type: AttachmentData.SlotType = att.slot_type
+		detach_btn.pressed.connect(func() -> void: _on_detach_pressed(slot_type))
+		row.add_child(detach_btn)
+		mods_box.add_child(row)
 
 
 func _rebuild_backpack_rows() -> void:
@@ -125,6 +153,11 @@ func _create_backpack_row(index: int, item: ItemData, qty: int) -> HBoxContainer
 		use_btn.text = "Use"
 		use_btn.pressed.connect(func() -> void: _on_use_pressed(index))
 		row.add_child(use_btn)
+	elif item.category == ItemData.Category.ATTACHMENT or item.category == ItemData.Category.ARMOR:
+		var equip_btn: Button = Button.new()
+		equip_btn.text = "Equip"
+		equip_btn.pressed.connect(func() -> void: _on_use_pressed(index))
+		row.add_child(equip_btn)
 
 	var drop_btn: Button = Button.new()
 	drop_btn.text = "Drop"
@@ -136,6 +169,11 @@ func _create_backpack_row(index: int, item: ItemData, qty: int) -> HBoxContainer
 func _on_use_pressed(index: int) -> void:
 	if _inventory != null and _player != null:
 		_inventory.use_backpack_item(index, _player)
+
+
+func _on_detach_pressed(slot_type: AttachmentData.SlotType) -> void:
+	if _inventory != null:
+		_inventory.detach_attachment(slot_type)
 
 
 func _on_drop_pressed(index: int) -> void:

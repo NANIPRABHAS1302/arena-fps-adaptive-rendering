@@ -48,6 +48,11 @@ fire={
 "events": [Object(InputEventMouseButton,"device":-1,"button_index":1)
 ]
 }
+aim_ads={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"device":-1,"button_index":2)
+]
+}
 weapon_1={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":49)

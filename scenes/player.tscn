@@ -1,10 +1,11 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/controller.gd" id="1_controller"]
 [ext_resource type="Script" path="res://scripts/player/weapon.gd" id="2_weapon"]
 [ext_resource type="Script" path="res://scripts/player/character_state_machine.gd" id="3_state_machine"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="4_camera_rig"]
 [ext_resource type="Script" path="res://scripts/equipment/inventory_component.gd" id="5_inventory"]
+[ext_resource type="Script" path="res://scripts/combat/recoil_controller.gd" id="6_recoil"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -155,6 +156,9 @@ mesh = SubResource("BoxMesh_sight")
 
 [node name="MuzzlePoint" type="Marker3D" parent="CameraRig/FirstPersonCamera/WeaponMount"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.46)
+
+[node name="RecoilController" type="Node" parent="CameraRig/FirstPersonCamera/WeaponMount"]
+script = ExtResource("6_recoil")
 
 [node name="ThirdPersonSpringArm" type="SpringArm3D" parent="CameraRig"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.12, 0)

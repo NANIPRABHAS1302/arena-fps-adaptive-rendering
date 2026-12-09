@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_overlay.gd" id="2_inv_overlay"]
@@ -36,6 +36,13 @@ corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
 bg_color = Color(0.22, 0.82, 0.45, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_armor_fill"]
+bg_color = Color(0.28, 0.64, 0.98, 0.95)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
@@ -157,8 +164,8 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -132.0
-offset_right = 266.0
+offset_top = -176.0
+offset_right = 274.0
 offset_bottom = -16.0
 grow_vertical = 0
 mouse_filter = 2
@@ -175,16 +182,16 @@ theme_override_constants/margin_bottom = 8
 [node name="VBox" type="VBoxContainer" parent="Root/StatsPanel/Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 4
 
 [node name="HealthLabel" type="Label" parent="Root/StatsPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "HP 100 / 100"
 
 [node name="HealthBar" type="ProgressBar" parent="Root/StatsPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 9)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
@@ -192,10 +199,24 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
 value = 100.0
 show_percentage = false
 
+[node name="ArmorLabel" type="Label" parent="Root/StatsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.86, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "ARMOR 0 / 100"
+
+[node name="ArmorBar" type="ProgressBar" parent="Root/StatsPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_armor_fill")
+show_percentage = false
+
 [node name="ScoreLabel" type="Label" parent="Root/StatsPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "SCORE 0"
 
 [node name="StanceLabel" type="Label" parent="Root/StatsPanel/Margin/VBox"]
@@ -211,8 +232,8 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -316.0
-offset_top = -132.0
+offset_left = -336.0
+offset_top = -152.0
 offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 0
@@ -247,6 +268,13 @@ theme_override_font_sizes/font_size = 15
 text = "30 / 120  (Max 30)"
 horizontal_alignment = 2
 
+[node name="AttachmentsLabel" type="Label" parent="Root/WeaponPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.68, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Mods: Iron Sights"
+horizontal_alignment = 2
+
 [node name="SlotsLabel" type="Label" parent="Root/WeaponPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.86, 0.48, 1)
@@ -258,7 +286,7 @@ horizontal_alignment = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.68, 0.78, 1)
 theme_override_font_sizes/font_size = 11
-text = "[1-4] Slots  [R] Reload  [Tab/I] Bag  [G] Drop"
+text = "[RMB] ADS  [1-4] Slots  [R] Reload  [Tab/I] Bag"
 horizontal_alignment = 2
 
 [node name="InteractPrompt" type="PanelContainer" parent="Root"]
@@ -375,10 +403,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -310.0
-offset_top = -195.0
-offset_right = 310.0
-offset_bottom = 195.0
+offset_left = -330.0
+offset_top = -225.0
+offset_right = 330.0
+offset_bottom = 225.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -438,6 +466,16 @@ text = "EQUIPPED SLOTS (1-4)"
 [node name="SlotsBox" type="VBoxContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns/SlotsCol"]
 layout_mode = 2
 theme_override_constants/separation = 6
+
+[node name="ModsHeader" type="Label" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns/SlotsCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.68, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "ACTIVE WEAPON MODS"
+
+[node name="ModsBox" type="VBoxContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns/SlotsCol"]
+layout_mode = 2
+theme_override_constants/separation = 5
 
 [node name="BagCol" type="VBoxContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns"]
 layout_mode = 2
