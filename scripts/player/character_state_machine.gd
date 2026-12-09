@@ -6,6 +6,7 @@ extends Node
 
 signal locomotion_changed(state_name: String)
 signal posture_changed(posture_name: String)
+signal jumped
 
 enum Locomotion { IDLE, WALK, SPRINT, JUMP, FALL }
 enum Posture { STAND, CROUCH }
@@ -47,6 +48,9 @@ var _coyote_timer: float = 0.0
 var _current_height: float = 1.8
 var _current_eye_height: float = 1.6
 var _sprint_boost_multiplier: float = 1.0
+var _sprint_allowed: bool = true
+var _is_swimming: bool = false
+var _water_surface_y: float = -9999.0
 
 
 ## Binds the state machine to the owning CharacterBody3D, collider, eye rig, and headroom cast.
@@ -82,6 +86,9 @@ func step_physics(
 		return
 
 	_update_posture(delta)
+	if _is_swimming:
+		_step_swim_physics(delta, input_dir)
+		return
 
 	var on_floor: bool = _body.is_on_floor()
 	if on_floor:
@@ -95,13 +102,14 @@ func step_physics(
 		_coyote_timer = 0.0
 		_body.floor_snap_length = 0.0
 		jumped_this_frame = true
+		jumped.emit()
 	else:
 		_body.floor_snap_length = floor_snap_distance if on_floor else 0.0
 		if not on_floor:
 			_body.velocity.y -= _base_gravity * gravity_multiplier * delta
 
 	var move_dir: Vector3 = (_body.transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var can_sprint: bool = wants_sprint and _posture == Posture.STAND and move_dir.length_squared() > 0.0
+	var can_sprint: bool = wants_sprint and _sprint_allowed and _posture == Posture.STAND and move_dir.length_squared() > 0.0
 	var target_speed: float = get_target_speed(can_sprint)
 	var target_vel: Vector3 = move_dir * target_speed
 
@@ -132,6 +140,8 @@ func set_crouch(enabled: bool) -> void:
 func reset_states() -> void:
 	_wants_crouch = false
 	_coyote_timer = 0.0
+	_sprint_allowed = true
+	_is_swimming = false
 	_current_height = stand_height
 	_current_eye_height = stand_eye_height
 	_apply_height_geometry()
@@ -151,6 +161,37 @@ func get_target_speed(sprinting: bool) -> float:
 ## Sets an external sprint speed boost multiplier (e.g., `1.2` from Energy Drink).
 func set_sprint_boost_multiplier(multiplier: float) -> void:
 	_sprint_boost_multiplier = clampf(multiplier, 0.5, 2.0)
+
+
+## Enables or disables sprinting based on stamina availability.
+func set_sprint_allowed(allowed: bool) -> void:
+	_sprint_allowed = allowed
+
+
+## Enables or disables swimming/treading-water physics at `water_y`.
+func set_swimming_state(swimming: bool, water_y: float = -9999.0) -> void:
+	_is_swimming = swimming
+	_water_surface_y = water_y
+
+
+func _step_swim_physics(delta: float, input_dir: Vector2) -> void:
+	var move_dir: Vector3 = (_body.transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
+	var swim_speed: float = 5.0 * _sprint_boost_multiplier
+	var blend: float = clampf(7.5 * delta, 0.0, 1.0)
+	_body.velocity.x = lerpf(_body.velocity.x, move_dir.x * swim_speed, blend)
+	_body.velocity.z = lerpf(_body.velocity.z, move_dir.z * swim_speed, blend)
+	var vert_target: float = 0.0
+	if Input.is_action_pressed(&"jump"):
+		vert_target = 3.8
+	elif Input.is_action_pressed(&"crouch"):
+		vert_target = -3.6
+	else:
+		var target_float_y: float = _water_surface_y - 1.28
+		vert_target = clampf((target_float_y - _body.global_position.y) * 2.8, -1.6, 2.0)
+	_body.velocity.y = lerpf(_body.velocity.y, vert_target, clampf(6.0 * delta, 0.0, 1.0))
+	_body.floor_snap_length = 0.0
+	_body.move_and_slide()
+	_set_locomotion(Locomotion.WALK if move_dir.length_squared() > 0.01 else Locomotion.IDLE)
 
 
 ## Returns the current orthogonal locomotion enum state.

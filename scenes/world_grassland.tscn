@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_streamer.gd" id="1_streamer"]
 [ext_resource type="Script" path="res://scripts/arena/environment_manager.gd" id="2_env_mgr"]
 [ext_resource type="Script" path="res://scripts/world/map_definition.gd" id="3_map_def"]
+[ext_resource type="Script" path="res://scripts/survival/safe_zone_controller.gd" id="4_safe_zone"]
 
 [sub_resource type="Environment" id="Environment_grassland"]
 background_mode = 2
@@ -43,3 +44,7 @@ script = ExtResource("2_env_mgr")
 world_environment_path = NodePath("../WorldEnvironment")
 directional_light_path = NodePath("../DirectionalLight3D")
 initial_preset = "CLEAR"
+
+[node name="SafeZoneController" type="Node3D" parent="."]
+script = ExtResource("4_safe_zone")
+auto_start = false

@@ -17,6 +17,12 @@ var _map_def: MapDefinition = null
 var _streamer: WorldStreamer = null
 var _current_cell: Vector2i = Vector2i.ZERO
 var _active_cell_count: int = 0
+var _zone_active: bool = false
+var _zone_center: Vector2 = Vector2.ZERO
+var _zone_radius: float = 920.0
+var _next_zone_center: Vector2 = Vector2.ZERO
+var _next_zone_radius: float = 520.0
+var _is_outside_zone: bool = false
 
 
 ## Connects the radar canvas draw callback and EventBus world-streaming signals.
@@ -31,6 +37,10 @@ func _ready() -> void:
 		EventBus.world_cell_unloaded.connect(_on_cell_count_changed)
 	if not EventBus.player_cell_changed.is_connected(_on_player_cell_changed):
 		EventBus.player_cell_changed.connect(_on_player_cell_changed)
+	if not EventBus.safe_zone_updated.is_connected(_on_safe_zone_updated):
+		EventBus.safe_zone_updated.connect(_on_safe_zone_updated)
+	if not EventBus.player_zone_status_changed.is_connected(_on_player_zone_status):
+		EventBus.player_zone_status_changed.connect(_on_player_zone_status)
 
 
 ## Updates live world coordinates, cardinal compass bearing, cell status, and radar each frame.
@@ -107,6 +117,22 @@ func _on_player_cell_changed(coords: Vector2i, active_count: int) -> void:
 	_active_cell_count = active_count
 
 
+func _on_safe_zone_updated(
+	_phase: int, _is_shrinking: bool, _timer_sec: float,
+	cur_center: Vector2, cur_radius: float,
+	next_center: Vector2, next_radius: float, is_active: bool
+) -> void:
+	_zone_active = is_active
+	_zone_center = cur_center
+	_zone_radius = cur_radius
+	_next_zone_center = next_center
+	_next_zone_radius = next_radius
+
+
+func _on_player_zone_status(is_outside: bool, _current_dps: float) -> void:
+	_is_outside_zone = is_outside
+
+
 func _on_grid_canvas_draw() -> void:
 	if grid_canvas == null:
 		return
@@ -152,12 +178,41 @@ func _on_grid_canvas_draw() -> void:
 		grid_canvas.draw_line(Vector2(x, 0.0), Vector2(x, sz.y), Color(0.28, 0.35, 0.44, 0.45), 1.0)
 		grid_canvas.draw_line(Vector2(0.0, y), Vector2(sz.x, y), Color(0.28, 0.35, 0.44, 0.45), 1.0)
 
+	# Draw live safe-zone circles and outside-zone guiding line.
+	if _zone_active:
+		_draw_safe_zone_overlay(sz, half_world)
+
 	# Draw live player dot and facing arrow in normalized world coordinates.
 	if _player != null and is_instance_valid(_player):
 		var p: Vector3 = _player.global_position
 		var u: float = clampf((p.x + half_world) / _map_def.world_size_m, 0.0, 1.0)
 		var v: float = clampf((p.z + half_world) / _map_def.world_size_m, 0.0, 1.0)
-		_draw_player_marker(Vector2(u * sz.x, v * sz.y))
+		var player_px: Vector2 = Vector2(u * sz.x, v * sz.y)
+		if _zone_active and _is_outside_zone:
+			var target_px: Vector2 = _world_to_canvas(_next_zone_center, sz, half_world)
+			grid_canvas.draw_line(player_px, target_px, Color(1.0, 0.88, 0.25, 0.92), 1.6)
+		_draw_player_marker(player_px)
+
+
+func _draw_safe_zone_overlay(sz: Vector2, half_world: float) -> void:
+	var scale_px: float = minf(sz.x, sz.y) / _map_def.world_size_m
+	if _zone_radius > 1.0:
+		var cur_px: Vector2 = _world_to_canvas(_zone_center, sz, half_world)
+		grid_canvas.draw_arc(cur_px, _zone_radius * scale_px, 0.0, TAU, 48, Color(0.96, 0.98, 1.0, 0.92), 1.6)
+	if _next_zone_radius > 1.0:
+		var next_px: Vector2 = _world_to_canvas(_next_zone_center, sz, half_world)
+		var r_px: float = _next_zone_radius * scale_px
+		var segs: int = 16
+		var step: float = TAU / float(segs)
+		for i: int in range(segs):
+			var a0: float = float(i) * step
+			grid_canvas.draw_arc(next_px, r_px, a0, a0 + step * 0.55, 4, Color(0.28, 0.88, 1.0, 0.9), 1.4)
+
+
+func _world_to_canvas(world_xz: Vector2, sz: Vector2, half_world: float) -> Vector2:
+	var u: float = (world_xz.x + half_world) / _map_def.world_size_m
+	var v: float = (world_xz.y + half_world) / _map_def.world_size_m
+	return Vector2(u * sz.x, v * sz.y)
 
 
 func _draw_player_marker(center: Vector2) -> void:

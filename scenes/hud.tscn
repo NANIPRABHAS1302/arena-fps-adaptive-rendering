@@ -1,10 +1,11 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_overlay.gd" id="2_inv_overlay"]
 [ext_resource type="Script" path="res://scripts/ui/minimap_widget.gd" id="3_minimap"]
 [ext_resource type="Script" path="res://scripts/ui/gear_hud_widget.gd" id="4_gear_hud"]
 [ext_resource type="PackedScene" path="res://scenes/tactical_shop_overlay.tscn" id="5_shop_overlay"]
+[ext_resource type="Script" path="res://scripts/ui/survival_hud_widget.gd" id="6_survival_hud"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.08, 0.11, 0.78)
@@ -50,6 +51,25 @@ corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_o2_fill"]
+bg_color = Color(0.24, 0.88, 0.98, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_zone_warn"]
+bg_color = Color(0.45, 0.06, 0.08, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.28, 0.24, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -740,5 +760,144 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 0)
+
+[node name="SurvivalHUDWidget" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_survival_hud")
+
+[node name="UnderwaterTint" type="ColorRect" parent="Root/SurvivalHUDWidget"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.06, 0.36, 0.58, 0)
+
+[node name="VitalsBarsPanel" type="PanelContainer" parent="Root/SurvivalHUDWidget"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -224.0
+offset_right = 274.0
+offset_bottom = -182.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/SurvivalHUDWidget/VitalsBarsPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="Root/SurvivalHUDWidget/VitalsBarsPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="OxygenBox" type="VBoxContainer" parent="Root/SurvivalHUDWidget/VitalsBarsPanel/Margin/VBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="OxygenLabel" type="Label" parent="Root/SurvivalHUDWidget/VitalsBarsPanel/Margin/VBox/OxygenBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "O2 100%"
+
+[node name="OxygenBar" type="ProgressBar" parent="Root/SurvivalHUDWidget/VitalsBarsPanel/Margin/VBox/OxygenBox"]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_o2_fill")
+value = 100.0
+show_percentage = false
+
+[node name="StaminaLabel" type="Label" parent="Root/SurvivalHUDWidget/VitalsBarsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 12
+text = "STAMINA 100%"
+
+[node name="StaminaBar" type="ProgressBar" parent="Root/SurvivalHUDWidget/VitalsBarsPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+value = 100.0
+show_percentage = false
+
+[node name="ZoneStatusPanel" type="PanelContainer" parent="Root/SurvivalHUDWidget"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -165.0
+offset_top = 64.0
+offset_right = 165.0
+offset_bottom = 96.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/SurvivalHUDWidget/ZoneStatusPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 5
+
+[node name="ZoneLabel" type="Label" parent="Root/SurvivalHUDWidget/ZoneStatusPanel/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "ZONE PHASE 1  |  Shrink in 00:35"
+horizontal_alignment = 1
+
+[node name="OutsideZoneBanner" type="PanelContainer" parent="Root/SurvivalHUDWidget"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -255.0
+offset_top = 104.0
+offset_right = 255.0
+offset_bottom = 140.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_zone_warn")
+
+[node name="Margin" type="MarginContainer" parent="Root/SurvivalHUDWidget/OutsideZoneBanner"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="WarningLabel" type="Label" parent="Root/SurvivalHUDWidget/OutsideZoneBanner/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.9, 1)
+theme_override_font_sizes/font_size = 14
+text = "OUTSIDE SAFE ZONE — RETURN TO PLAY AREA (4 DPS)"
+horizontal_alignment = 1
 
 [node name="TacticalShopOverlay" parent="Root" instance=ExtResource("5_shop_overlay")]

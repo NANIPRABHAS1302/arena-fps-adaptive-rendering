@@ -105,6 +105,15 @@ func _mount_grassland() -> void:
 	if hud != null and hud.minimap_widget != null:
 		hud.minimap_widget.bind_world(_active_map_def, _active_streamer)
 
+	var survival: SurvivalComponent = player.get_node_or_null("SurvivalComponent") as SurvivalComponent if player != null else null
+	if survival != null:
+		survival.set_map_definition(_active_map_def)
+
+	var safe_zone: SafeZoneController = world_node.get_node_or_null("SafeZoneController") as SafeZoneController
+	if safe_zone != null:
+		var rules: MatchRules = SessionCoordinator.get_active_rules()
+		safe_zone.start_zone(rules.benchmark_seed if rules != null else 42)
+
 
 func _mount_classic_arena() -> void:
 	var arena_node: Node3D = ARENA_SCENE.instantiate() as Node3D
@@ -130,6 +139,11 @@ func _mount_classic_arena() -> void:
 
 	if hud != null and hud.minimap_widget != null:
 		hud.minimap_widget.bind_world(_active_map_def, null)
+
+	var survival: SurvivalComponent = player.get_node_or_null("SurvivalComponent") as SurvivalComponent if player != null else null
+	if survival != null:
+		survival.set_map_definition(_active_map_def)
+	EventBus.emit_safe_zone_updated(1, false, 0.0, Vector2.ZERO, 0.0, Vector2.ZERO, 0.0, false)
 
 
 func _place_player_at(spawn_xform: Transform3D) -> void:

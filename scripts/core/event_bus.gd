@@ -42,6 +42,16 @@ signal world_cell_loaded(cell_coords: Vector2i, active_cell_count: int)
 signal world_cell_unloaded(cell_coords: Vector2i, active_cell_count: int)
 signal player_cell_changed(cell_coords: Vector2i, active_cell_count: int)
 
+# Survival & Safe Zone
+signal stamina_changed(current_stamina: float, max_stamina: float, is_exhausted: bool)
+signal oxygen_changed(current_oxygen: float, max_oxygen: float, is_swimming: bool, is_submerged: bool)
+signal safe_zone_updated(
+	phase: int, is_shrinking: bool, timer_sec: float,
+	cur_center: Vector2, cur_radius: float,
+	next_center: Vector2, next_radius: float, is_active: bool
+)
+signal player_zone_status_changed(is_outside: bool, current_dps: float)
+
 # Client-Side Adaptive Rendering & Research Telemetry (never authoritative for gameplay)
 signal frame_metrics_updated(avg_frame_ms: float, avg_fps: float, low_1pct_fps: float)
 signal quality_tier_changed(mode_name: String, render_scale: float, tier_name: String)
@@ -160,6 +170,34 @@ func emit_world_cell_unloaded(cell_coords: Vector2i, active_cell_count: int) -> 
 ## Emits a notification when the tracked player crosses into a new WorldCell.
 func emit_player_cell_changed(cell_coords: Vector2i, active_cell_count: int) -> void:
 	player_cell_changed.emit(cell_coords, active_cell_count)
+
+
+## Emits player stamina pool and exhaustion state updates.
+func emit_stamina_changed(current_stamina: float, max_stamina: float, is_exhausted: bool) -> void:
+	stamina_changed.emit(current_stamina, max_stamina, is_exhausted)
+
+
+## Emits player oxygen pool, swimming, and eye-submersion status updates.
+func emit_oxygen_changed(
+	current_oxygen: float, max_oxygen: float, is_swimming: bool, is_submerged: bool
+) -> void:
+	oxygen_changed.emit(current_oxygen, max_oxygen, is_swimming, is_submerged)
+
+
+## Emits shrinking safe-zone circle geometry, phase timer, and active state updates.
+func emit_safe_zone_updated(
+	phase: int, is_shrinking: bool, timer_sec: float,
+	cur_center: Vector2, cur_radius: float,
+	next_center: Vector2, next_radius: float, is_active: bool
+) -> void:
+	safe_zone_updated.emit(
+		phase, is_shrinking, timer_sec, cur_center, cur_radius, next_center, next_radius, is_active
+	)
+
+
+## Emits whether the local player is currently outside the active safe zone and taking DPS.
+func emit_player_zone_status(is_outside: bool, current_dps: float) -> void:
+	player_zone_status_changed.emit(is_outside, current_dps)
 
 
 ## Emits client-side frame timing metrics for HUD or adaptive-rendering listeners.

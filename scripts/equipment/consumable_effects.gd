@@ -116,6 +116,11 @@ func try_quick_heal() -> bool:
 	return false
 
 
+## Returns true while either Energy Drink or Cool Drink buff is active (boosts stamina).
+func has_active_drink_buff() -> bool:
+	return _energy_timer > 0.0 or _cool_timer > 0.0
+
+
 ## Returns thermal/burn damage multiplier (`0.5` while Cool Drink is active, else `1.0`).
 func get_burn_damage_multiplier() -> float:
 	return 0.5 if _cool_timer > 0.0 else 1.0

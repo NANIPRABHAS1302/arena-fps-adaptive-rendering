@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/controller.gd" id="1_controller"]
 [ext_resource type="Script" path="res://scripts/player/weapon.gd" id="2_weapon"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/combat/throwables/throwable_controller.gd" id="8_throwables"]
 [ext_resource type="Script" path="res://scripts/equipment/consumable_effects.gd" id="9_consumables"]
 [ext_resource type="Script" path="res://scripts/equipment/tactical_economy.gd" id="10_economy"]
+[ext_resource type="Script" path="res://scripts/survival/survival_component.gd" id="11_survival"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -107,6 +108,9 @@ script = ExtResource("9_consumables")
 
 [node name="TacticalEconomy" type="Node" parent="."]
 script = ExtResource("10_economy")
+
+[node name="SurvivalComponent" type="Node" parent="."]
+script = ExtResource("11_survival")
 
 [node name="BodyVisual" type="Node3D" parent="."]
 
