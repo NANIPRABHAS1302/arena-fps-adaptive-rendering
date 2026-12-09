@@ -88,6 +88,7 @@ func _mount_grassland() -> void:
 
 	if _active_streamer != null:
 		_active_streamer.set_target(player)
+		_snap_vehicles_to_terrain(world_node)
 
 	if arena_env_manager != null:
 		arena_env_manager.set_active(false)
@@ -149,11 +150,28 @@ func _mount_classic_arena() -> void:
 func _place_player_at(spawn_xform: Transform3D) -> void:
 	if player == null:
 		return
+	var vehicle_interactor: VehicleInteractor = player.get_node_or_null("VehicleInteractor") as VehicleInteractor
+	if vehicle_interactor != null and vehicle_interactor.is_driving():
+		vehicle_interactor.exit_active_vehicle()
 	player.set_spawn_transform(spawn_xform)
 	player.global_transform = spawn_xform
 	player.velocity = Vector3.ZERO
 	if player.camera_rig != null:
 		player.camera_rig.reset_look(0.0)
+
+
+func _snap_vehicles_to_terrain(world_node: Node3D) -> void:
+	var vehicles_root: Node = world_node.get_node_or_null("Vehicles")
+	if vehicles_root == null or _active_streamer == null:
+		return
+	for child: Node in vehicles_root.get_children():
+		if child is VehicleBase:
+			var veh: VehicleBase = child as VehicleBase
+			var p: Vector3 = veh.global_position
+			var gy: float = _active_streamer.sample_ground_height(p.x, p.z)
+			veh.global_position = Vector3(p.x, gy + 0.95, p.z)
+			veh.linear_velocity = Vector3.ZERO
+			veh.angular_velocity = Vector3.ZERO
 
 
 func _clear_active_map() -> void:

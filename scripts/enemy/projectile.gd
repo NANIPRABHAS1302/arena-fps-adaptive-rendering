@@ -47,4 +47,6 @@ func _on_body_entered(body: Node3D) -> void:
 	if body is PlayerController:
 		var player: PlayerController = body as PlayerController
 		player.take_damage(_damage)
+	elif body is VehicleBase:
+		(body as VehicleBase).take_damage(float(_damage))
 	queue_free()

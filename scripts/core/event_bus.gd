@@ -52,6 +52,14 @@ signal safe_zone_updated(
 )
 signal player_zone_status_changed(is_outside: bool, current_dps: float)
 
+# Vehicles
+signal vehicle_entered(vehicle_name: String, max_health: float)
+signal vehicle_exited(vehicle_name: String)
+signal vehicle_telemetry_updated(
+	vehicle_name: String, speed_kmh: float, gear_label: String,
+	fuel_pct: float, hull_hp: float, hull_max: float, is_destroyed: bool
+)
+
 # Client-Side Adaptive Rendering & Research Telemetry (never authoritative for gameplay)
 signal frame_metrics_updated(avg_frame_ms: float, avg_fps: float, low_1pct_fps: float)
 signal quality_tier_changed(mode_name: String, render_scale: float, tier_name: String)
@@ -198,6 +206,26 @@ func emit_safe_zone_updated(
 ## Emits whether the local player is currently outside the active safe zone and taking DPS.
 func emit_player_zone_status(is_outside: bool, current_dps: float) -> void:
 	player_zone_status_changed.emit(is_outside, current_dps)
+
+
+## Emits a notification when the local player mounts a vehicle.
+func emit_vehicle_entered(vehicle_name: String, max_health: float) -> void:
+	vehicle_entered.emit(vehicle_name, max_health)
+
+
+## Emits a notification when the local player exits a vehicle.
+func emit_vehicle_exited(vehicle_name: String) -> void:
+	vehicle_exited.emit(vehicle_name)
+
+
+## Emits live speedometer, gear, fuel, and hull integrity telemetry for VehicleHUDWidget.
+func emit_vehicle_telemetry(
+	vehicle_name: String, speed_kmh: float, gear_label: String,
+	fuel_pct: float, hull_hp: float, hull_max: float, is_destroyed: bool
+) -> void:
+	vehicle_telemetry_updated.emit(
+		vehicle_name, speed_kmh, gear_label, fuel_pct, hull_hp, hull_max, is_destroyed
+	)
 
 
 ## Emits client-side frame timing metrics for HUD or adaptive-rendering listeners.

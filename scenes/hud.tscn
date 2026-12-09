@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_overlay.gd" id="2_inv_overlay"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/ui/gear_hud_widget.gd" id="4_gear_hud"]
 [ext_resource type="PackedScene" path="res://scenes/tactical_shop_overlay.tscn" id="5_shop_overlay"]
 [ext_resource type="Script" path="res://scripts/ui/survival_hud_widget.gd" id="6_survival_hud"]
+[ext_resource type="Script" path="res://scripts/ui/vehicle_hud_widget.gd" id="7_vehicle_hud"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.08, 0.11, 0.78)
@@ -54,6 +55,13 @@ corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_o2_fill"]
 bg_color = Color(0.24, 0.88, 0.98, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fuel_fill"]
+bg_color = Color(0.96, 0.66, 0.16, 0.95)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
@@ -898,6 +906,99 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.9, 1)
 theme_override_font_sizes/font_size = 14
 text = "OUTSIDE SAFE ZONE — RETURN TO PLAY AREA (4 DPS)"
+horizontal_alignment = 1
+
+[node name="VehicleHUDWidget" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -210.0
+offset_top = -188.0
+offset_right = 210.0
+offset_bottom = -62.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+script = ExtResource("7_vehicle_hud")
+
+[node name="Margin" type="MarginContainer" parent="Root/VehicleHUDWidget"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Root/VehicleHUDWidget/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Header" type="HBoxContainer" parent="Root/VehicleHUDWidget/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="VehicleNameLabel" type="Label" parent="Root/VehicleHUDWidget/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "TACTICAL SUV"
+
+[node name="GearLabel" type="Label" parent="Root/VehicleHUDWidget/Margin/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
+theme_override_font_sizes/font_size = 14
+text = "GEAR N"
+
+[node name="SpeedLabel" type="Label" parent="Root/VehicleHUDWidget/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "00 km/h"
+horizontal_alignment = 1
+
+[node name="FuelLabel" type="Label" parent="Root/VehicleHUDWidget/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.44, 1)
+theme_override_font_sizes/font_size = 11
+text = "FUEL 100%"
+
+[node name="FuelBar" type="ProgressBar" parent="Root/VehicleHUDWidget/Margin/VBox"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fuel_fill")
+value = 100.0
+show_percentage = false
+
+[node name="HullLabel" type="Label" parent="Root/VehicleHUDWidget/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.96, 0.82, 1)
+theme_override_font_sizes/font_size = 11
+text = "HULL 450 / 450"
+
+[node name="HullBar" type="ProgressBar" parent="Root/VehicleHUDWidget/Margin/VBox"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+max_value = 450.0
+value = 450.0
+show_percentage = false
+
+[node name="ControlsHint" type="Label" parent="Root/VehicleHUDWidget/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_font_sizes/font_size = 11
+text = "[W/S] Drive  [A/D] Steer  [Space] Brake  [V] Cam  [E] Exit"
 horizontal_alignment = 1
 
 [node name="TacticalShopOverlay" parent="Root" instance=ExtResource("5_shop_overlay")]

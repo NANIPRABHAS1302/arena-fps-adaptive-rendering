@@ -38,6 +38,9 @@ static func apply_weapon_hit(collider: Object, hit_position: Vector3, base_damag
 	if collider is PracticeTarget:
 		var score: int = (collider as PracticeTarget).apply_hit(base_damage, hit_position)
 		return {"is_combat": true, "score": score, "is_headshot": false}
+	if collider is VehicleBase:
+		var score: int = (collider as VehicleBase).take_damage(base_damage)
+		return {"is_combat": true, "score": score, "is_headshot": false}
 	return {"is_combat": false, "score": 0, "is_headshot": false}
 
 

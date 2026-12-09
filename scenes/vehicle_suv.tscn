@@ -1,0 +1,249 @@
+[gd_scene load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/ground_vehicle_4w.gd" id="1_ground4w"]
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle_config.gd" id="2_cfg"]
+
+[sub_resource type="Resource" id="Resource_suv_cfg"]
+script = ExtResource("2_cfg")
+vehicle_id = "tactical_suv"
+display_name = "Tactical SUV"
+physics_family = 0
+seat_count = 4
+max_speed_kmh = 95.0
+max_reverse_kmh = 28.0
+engine_force = 11500.0
+brake_force = 14000.0
+max_steer_degrees = 30.0
+steer_speed = 6.5
+suspension_rest_length = 0.62
+wheel_radius = 0.42
+suspension_stiffness = 34000.0
+suspension_damping = 4200.0
+max_suspension_force = 24000.0
+lateral_grip = 7.5
+handbrake_grip = 1.8
+max_health = 450.0
+max_fuel = 100.0
+fuel_burn_per_sec = 0.85
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_chassis"]
+size = Vector3(1.96, 0.72, 4.25)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cabin"]
+size = Vector3(1.76, 0.72, 2.15)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
+albedo_color = Color(0.24, 0.31, 0.23, 1)
+metallic = 0.35
+roughness = 0.52
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_trim"]
+albedo_color = Color(0.13, 0.14, 0.17, 1)
+metallic = 0.7
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glass"]
+albedo_color = Color(0.14, 0.24, 0.32, 0.88)
+metallic = 0.45
+roughness = 0.12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_headlight"]
+albedo_color = Color(1, 0.96, 0.84, 1)
+emission_enabled = true
+emission = Color(1, 0.94, 0.76, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_taillight"]
+albedo_color = Color(0.95, 0.18, 0.14, 1)
+emission_enabled = true
+emission = Color(0.95, 0.16, 0.12, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tire"]
+albedo_color = Color(0.11, 0.12, 0.13, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="BoxMesh_chassis"]
+material = SubResource("StandardMaterial3D_body")
+size = Vector3(1.96, 0.68, 4.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cabin"]
+material = SubResource("StandardMaterial3D_body")
+size = Vector3(1.74, 0.7, 2.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_glass"]
+material = SubResource("StandardMaterial3D_glass")
+size = Vector3(1.78, 0.44, 1.92)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bullbar"]
+material = SubResource("StandardMaterial3D_trim")
+size = Vector3(1.88, 0.28, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rack"]
+material = SubResource("StandardMaterial3D_trim")
+size = Vector3(1.48, 0.08, 1.85)
+
+[sub_resource type="BoxMesh" id="BoxMesh_headlight"]
+material = SubResource("StandardMaterial3D_headlight")
+size = Vector3(0.36, 0.16, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_taillight"]
+material = SubResource("StandardMaterial3D_taillight")
+size = Vector3(0.34, 0.16, 0.08)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
+material = SubResource("StandardMaterial3D_tire")
+top_radius = 0.42
+bottom_radius = 0.42
+height = 0.3
+radial_segments = 12
+rings = 1
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_chase"]
+radius = 0.35
+
+[node name="TacticalSUV" type="RigidBody3D"]
+collision_layer = 1
+collision_mask = 1
+mass = 1350.0
+linear_damp = 0.25
+angular_damp = 1.8
+script = ExtResource("1_ground4w")
+config = SubResource("Resource_suv_cfg")
+
+[node name="ChassisCol" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+shape = SubResource("BoxShape3D_chassis")
+
+[node name="CabinCol" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, 0.2)
+shape = SubResource("BoxShape3D_cabin")
+
+[node name="BodyVisual" type="Node3D" parent="."]
+
+[node name="LowerBody" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+mesh = SubResource("BoxMesh_chassis")
+
+[node name="Cabin" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, 0.22)
+mesh = SubResource("BoxMesh_cabin")
+
+[node name="Windows" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, 0.2)
+mesh = SubResource("BoxMesh_glass")
+
+[node name="FrontBullbar" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -2.14)
+mesh = SubResource("BoxMesh_bullbar")
+
+[node name="RearBumper" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 2.12)
+mesh = SubResource("BoxMesh_bullbar")
+
+[node name="RoofRack" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.44, 0.24)
+mesh = SubResource("BoxMesh_rack")
+
+[node name="HeadlightL" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.64, 0.44, -2.11)
+mesh = SubResource("BoxMesh_headlight")
+
+[node name="HeadlightR" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.64, 0.44, -2.11)
+mesh = SubResource("BoxMesh_headlight")
+
+[node name="TaillightL" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.68, 0.44, 2.11)
+mesh = SubResource("BoxMesh_taillight")
+
+[node name="TaillightR" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.68, 0.44, 2.11)
+mesh = SubResource("BoxMesh_taillight")
+
+[node name="HeadlightBeam" type="SpotLight3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 0.984808, 0.173648, 0, -0.173648, 0.984808, 0, 0.56, -2.18)
+light_color = Color(1, 0.95, 0.84, 1)
+light_energy = 1.6
+shadow_enabled = false
+spot_range = 24.0
+spot_angle = 36.0
+
+[node name="Wheels" type="Node3D" parent="."]
+
+[node name="RayFL" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 0.14, -1.36)
+target_position = Vector3(0, -1.04, 0)
+collision_mask = 1
+
+[node name="WheelMesh" type="Node3D" parent="Wheels/RayFL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/RayFL/WheelMesh"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="RayFR" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 0.14, -1.36)
+target_position = Vector3(0, -1.04, 0)
+collision_mask = 1
+
+[node name="WheelMesh" type="Node3D" parent="Wheels/RayFR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/RayFR/WheelMesh"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="RayRL" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 0.14, 1.38)
+target_position = Vector3(0, -1.04, 0)
+collision_mask = 1
+
+[node name="WheelMesh" type="Node3D" parent="Wheels/RayRL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/RayRL/WheelMesh"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="RayRR" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 0.14, 1.38)
+target_position = Vector3(0, -1.04, 0)
+collision_mask = 1
+
+[node name="WheelMesh" type="Node3D" parent="Wheels/RayRR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Tire" type="MeshInstance3D" parent="Wheels/RayRR/WheelMesh"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="SeatDriver" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.65, 0.05)
+
+[node name="ExitLeft" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.15, 0.15, 0)
+
+[node name="ExitRight" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.15, 0.15, 0)
+
+[node name="CockpitCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.28, -0.25)
+fov = 75.0
+near = 0.05
+far = 900.0
+
+[node name="ChasePivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0)
+
+[node name="ChaseSpringArm" type="SpringArm3D" parent="ChasePivot"]
+collision_mask = 1
+shape = SubResource("SphereShape3D_chase")
+spring_length = 6.2
+margin = 0.35
+
+[node name="ChaseCamera" type="Camera3D" parent="ChasePivot/ChaseSpringArm"]
+fov = 75.0
+near = 0.05
+far = 900.0
