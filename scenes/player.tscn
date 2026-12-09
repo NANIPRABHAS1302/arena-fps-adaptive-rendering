@@ -1,10 +1,13 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/controller.gd" id="1_controller"]
+[ext_resource type="Script" path="res://scripts/player/weapon.gd" id="2_weapon"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
 height = 1.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_weapon"]
 
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1_controller")
@@ -21,3 +24,14 @@ current = true
 fov = 80.0
 near = 0.05
 far = 250.0
+
+[node name="WeaponMount" type="Node3D" parent="Eye/Camera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.22, -0.45)
+script = ExtResource("2_weapon")
+
+[node name="WeaponMesh" type="MeshInstance3D" parent="Eye/Camera3D/WeaponMount"]
+cast_shadow = 0
+mesh = SubResource("BoxMesh_weapon")
+
+[node name="MuzzlePoint" type="Marker3D" parent="Eye/Camera3D/WeaponMount"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.38)

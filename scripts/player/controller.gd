@@ -3,6 +3,11 @@ extends CharacterBody3D
 ## First-person character controller with smooth captured-mouse look,
 ## WASD movement, sprint multiplier, jumping, and gravity.
 
+signal health_changed(current_health: int, max_health: int)
+
+@export_group("Vitals")
+@export var max_health: int = 100
+
 @export_group("Movement")
 @export var walk_speed: float = 6.5
 @export var sprint_multiplier: float = 1.6
@@ -26,16 +31,19 @@ var _target_pitch: float = 0.0
 var _current_yaw: float = 0.0
 var _current_pitch: float = 0.0
 var _is_sprinting: bool = false
+var _current_health: int = 100
 
 
-## Initializes gravity, initial camera orientation, and captures the mouse cursor.
+## Initializes gravity, health, initial camera orientation, and captures the mouse cursor.
 func _ready() -> void:
+	_current_health = max_health
 	var default_gravity: Variant = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 	_base_gravity = float(default_gravity)
 	_target_yaw = rotation.y
 	_current_yaw = rotation.y
 	_target_pitch = eye_pivot.rotation.x
 	_current_pitch = eye_pivot.rotation.x
+	health_changed.emit(_current_health, max_health)
 	set_mouse_captured(true)
 
 
@@ -110,6 +118,16 @@ func get_target_speed(sprinting: bool) -> float:
 ## Returns true while the player is actively sprinting on the ground.
 func is_sprinting() -> bool:
 	return _is_sprinting
+
+
+## Returns the player's current health points.
+func get_health() -> int:
+	return _current_health
+
+
+## Returns the player's maximum health points.
+func get_max_health() -> int:
+	return max_health
 
 
 func _accumulate_look_delta(relative_motion: Vector2) -> void:
