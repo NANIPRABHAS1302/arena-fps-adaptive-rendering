@@ -15,6 +15,7 @@ const ARENA_SCENE: PackedScene = preload("res://scenes/arena.tscn")
 @onready var arena_env_manager: EnvironmentManager = $EnvironmentManager
 @onready var spawner: EnemySpawner = $EnemySpawner
 @onready var hud: GameHUD = $HUD
+@onready var match_director: MatchDirector = get_node_or_null("MatchDirector") as MatchDirector
 
 var _active_map_node: Node3D = null
 var _active_streamer: WorldStreamer = null
@@ -54,6 +55,18 @@ func load_map(use_grassland: bool) -> void:
 		EventBus.emit_map_changed(_active_map_def.map_id, _active_map_def.display_name)
 
 
+## Starts a fresh Grassland 10-slot match with the chosen `team_mode` and deterministic `seed_value`.
+func start_new_grassland_match(team_mode: MatchRules.TeamMode, seed_value: int) -> void:
+	if match_director != null:
+		match_director.clear_match()
+	_is_grassland_active = true
+	_clear_active_map()
+	_mount_grassland(team_mode, seed_value, true)
+	if _active_map_def != null:
+		active_map_changed.emit(_active_map_def, _active_streamer)
+		EventBus.emit_map_changed(_active_map_def.map_id, _active_map_def.display_name)
+
+
 ## Returns the currently active `MapDefinition` resource.
 func get_active_map_definition() -> MapDefinition:
 	return _active_map_def
@@ -64,7 +77,11 @@ func get_active_streamer() -> WorldStreamer:
 	return _active_streamer
 
 
-func _mount_grassland() -> void:
+func _mount_grassland(
+	override_mode: int = -1,
+	override_seed: int = -1,
+	reset_player_state: bool = false
+) -> void:
 	var world_node: Node3D = GRASSLAND_SCENE.instantiate() as Node3D
 	map_host.add_child(world_node)
 	_active_map_node = world_node
@@ -85,6 +102,8 @@ func _mount_grassland() -> void:
 	)
 	var spawn_xform: Transform3D = Transform3D(Basis.IDENTITY, Vector3(spawn_x, ground_y + 0.15, spawn_z))
 	_place_player_at(spawn_xform)
+	if reset_player_state and player != null:
+		player.respawn()
 
 	if _active_streamer != null:
 		_active_streamer.set_target(player)
@@ -100,9 +119,6 @@ func _mount_grassland() -> void:
 		world_env_mgr.set_active(true)
 		world_env_mgr.set_preset(_active_map_def.default_environment_preset)
 
-	if spawner != null:
-		spawner.bind_streamed_world(_active_streamer)
-
 	if hud != null and hud.minimap_widget != null:
 		hud.minimap_widget.bind_world(_active_map_def, _active_streamer)
 
@@ -110,10 +126,25 @@ func _mount_grassland() -> void:
 	if survival != null:
 		survival.set_map_definition(_active_map_def)
 
+	var mode: MatchRules.TeamMode = (
+		override_mode as MatchRules.TeamMode
+		if override_mode >= 0
+		else (match_director.get_team_mode() if match_director != null else MatchRules.TeamMode.SOLO)
+	)
+	var seed_val: int = (
+		override_seed
+		if override_seed > 0
+		else (match_director.get_seed_value() if match_director != null else 42)
+	)
+
 	var safe_zone: SafeZoneController = world_node.get_node_or_null("SafeZoneController") as SafeZoneController
 	if safe_zone != null:
-		var rules: MatchRules = SessionCoordinator.get_active_rules()
-		safe_zone.start_zone(rules.benchmark_seed if rules != null else 42)
+		safe_zone.start_zone(seed_val)
+
+	if match_director != null:
+		match_director.start_grassland_match(_active_map_def, mode, seed_val)
+	elif spawner != null:
+		spawner.bind_streamed_world(_active_streamer)
 
 
 func _mount_classic_arena() -> void:
@@ -133,6 +164,9 @@ func _mount_classic_arena() -> void:
 		arena_env_manager.rebind_scene_nodes(world_env, sun_light, follow)
 		arena_env_manager.set_active(true)
 		arena_env_manager.set_preset(_active_map_def.default_environment_preset)
+
+	if match_director != null:
+		match_director.pause_for_classic_arena()
 
 	if spawner != null:
 		var spawn_container: Node = arena_node.get_node_or_null("SpawnPoints")

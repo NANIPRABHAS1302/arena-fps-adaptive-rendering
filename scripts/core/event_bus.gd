@@ -60,6 +60,13 @@ signal vehicle_telemetry_updated(
 	fuel_pct: float, hull_hp: float, hull_max: float, is_destroyed: bool
 )
 
+# Offline 10-Slot Match & Tactical Bots
+signal bot_eliminated(bot_id: String, callsign: String, killer_name: String, team_id: int)
+signal bot_fired(world_pos: Vector3, team_id: int)
+signal match_hud_updated(mode_name: String, alive_count: int, total_count: int, alive_teams: int, player_kills: int, is_active: bool)
+signal match_finished(is_victory: bool, placement: int, total_teams: int, kills: int, survival_sec: float, mode_name: String)
+signal match_restart_requested(team_mode: int, seed_value: int)
+
 # Client-Side Adaptive Rendering & Research Telemetry (never authoritative for gameplay)
 signal frame_metrics_updated(avg_frame_ms: float, avg_fps: float, low_1pct_fps: float)
 signal quality_tier_changed(mode_name: String, render_scale: float, tier_name: String)
@@ -226,6 +233,37 @@ func emit_vehicle_telemetry(
 	vehicle_telemetry_updated.emit(
 		vehicle_name, speed_kmh, gear_label, fuel_pct, hull_hp, hull_max, is_destroyed
 	)
+
+
+## Emits a TacticalBot elimination event for MatchDirector and Kill Feed.
+func emit_bot_eliminated(bot_id: String, callsign: String, killer_name: String, team_id: int) -> void:
+	bot_eliminated.emit(bot_id, callsign, killer_name, team_id)
+
+
+## Emits a bot gunfire ping for MinimapWidget hostile radar indicators.
+func emit_bot_fired(world_pos: Vector3, team_id: int) -> void:
+	bot_fired.emit(world_pos, team_id)
+
+
+## Emits live 10-slot match counts for MatchHUDWidget.
+func emit_match_hud(
+	mode_name: String, alive_count: int, total_count: int,
+	alive_teams: int, player_kills: int, is_active: bool
+) -> void:
+	match_hud_updated.emit(mode_name, alive_count, total_count, alive_teams, player_kills, is_active)
+
+
+## Emits match completion summary (victory or elimination) for MatchOverlay.
+func emit_match_finished(
+	is_victory: bool, placement: int, total_teams: int,
+	kills: int, survival_sec: float, mode_name: String
+) -> void:
+	match_finished.emit(is_victory, placement, total_teams, kills, survival_sec, mode_name)
+
+
+## Requests MatchDirector to launch a new Solo/Duo/Squad match with `seed_value`.
+func emit_match_restart(team_mode: int, seed_value: int) -> void:
+	match_restart_requested.emit(team_mode, seed_value)
 
 
 ## Emits client-side frame timing metrics for HUD or adaptive-rendering listeners.

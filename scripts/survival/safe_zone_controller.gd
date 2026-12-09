@@ -40,7 +40,7 @@ func _ready() -> void:
 	if not EventBus.player_respawned.is_connected(_on_player_respawned):
 		EventBus.player_respawned.connect(_on_player_respawned)
 	if auto_start:
-		var rules: MatchRules = SessionCoordinator.get_active_rules()
+		var rules: MatchRules = SessionCoordinator.get_rules()
 		var seed_val: int = rules.benchmark_seed if rules != null else 42
 		start_zone(seed_val)
 

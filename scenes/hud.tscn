@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_overlay.gd" id="2_inv_overlay"]
@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/tactical_shop_overlay.tscn" id="5_shop_overlay"]
 [ext_resource type="Script" path="res://scripts/ui/survival_hud_widget.gd" id="6_survival_hud"]
 [ext_resource type="Script" path="res://scripts/ui/vehicle_hud_widget.gd" id="7_vehicle_hud"]
+[ext_resource type="Script" path="res://scripts/ui/match_hud_widget.gd" id="8_match_hud"]
+[ext_resource type="PackedScene" path="res://scenes/match_overlay.tscn" id="9_match_overlay"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.08, 0.11, 0.78)
@@ -1001,4 +1003,81 @@ theme_override_font_sizes/font_size = 11
 text = "[W/S] Drive  [A/D] Steer  [Space] Brake  [V] Cam  [E] Exit"
 horizontal_alignment = 1
 
+[node name="MatchHUDWidget" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_match_hud")
+
+[node name="MatchStatusPill" type="PanelContainer" parent="Root/MatchHUDWidget"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -255.0
+offset_top = 16.0
+offset_right = 255.0
+offset_bottom = 58.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/MatchHUDWidget/MatchStatusPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
+
+[node name="MatchLabel" type="Label" parent="Root/MatchHUDWidget/MatchStatusPill/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "MODE: SOLO  |  ALIVE: 10/10  |  TEAMS: 10  |  KILLS: 0  [F9]"
+horizontal_alignment = 1
+
+[node name="AllyStatusPanel" type="PanelContainer" parent="Root/MatchHUDWidget"]
+visible = false
+layout_mode = 1
+offset_left = 16.0
+offset_top = 178.0
+offset_right = 210.0
+offset_bottom = 266.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/MatchHUDWidget/AllyStatusPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="AllyBox" type="VBoxContainer" parent="Root/MatchHUDWidget/AllyStatusPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="KillFeedBox" type="VBoxContainer" parent="Root/MatchHUDWidget"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -270.0
+offset_top = 252.0
+offset_right = -16.0
+offset_bottom = 352.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 3
+
 [node name="TacticalShopOverlay" parent="Root" instance=ExtResource("5_shop_overlay")]
+
+[node name="MatchOverlay" parent="Root" instance=ExtResource("9_match_overlay")]

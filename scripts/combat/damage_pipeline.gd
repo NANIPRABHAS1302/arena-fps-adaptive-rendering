@@ -38,6 +38,15 @@ static func apply_weapon_hit(collider: Object, hit_position: Vector3, base_damag
 	if collider is PracticeTarget:
 		var score: int = (collider as PracticeTarget).apply_hit(base_damage, hit_position)
 		return {"is_combat": true, "score": score, "is_headshot": false}
+	if collider is TacticalBot:
+		var bot: TacticalBot = collider as TacticalBot
+		if bot.is_player_teammate:
+			return {"is_combat": false, "score": 0, "is_headshot": false}
+		var is_hs: bool = (hit_position.y - bot.global_position.y) >= 1.28
+		var final_dmg: float = compute_weapon_damage(base_damage, is_hs)
+		var score: int = bot.take_damage(final_dmg, "You", 0)
+		dispatch_hit_damage(bot.callsign, final_dmg, is_hs)
+		return {"is_combat": true, "score": score, "is_headshot": is_hs}
 	if collider is VehicleBase:
 		var score: int = (collider as VehicleBase).take_damage(base_damage)
 		return {"is_combat": true, "score": score, "is_headshot": false}

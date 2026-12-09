@@ -96,6 +96,14 @@ func _activate_frag() -> void:
 			var dmg: float = FRAG_MAX_DAMAGE * falloff
 			earned += enemy.take_damage(dmg)
 			DamagePipeline.dispatch_hit_damage(enemy.name, dmg, false)
+	for node: Node in get_tree().get_nodes_in_group(&"tactical_bots"):
+		if node is TacticalBot:
+			var bot: TacticalBot = node as TacticalBot
+			var dist: float = global_position.distance_to(bot.global_position + Vector3(0.0, 0.9, 0.0))
+			if dist <= FRAG_RADIUS and not bot.is_player_teammate:
+				var dmg: float = FRAG_MAX_DAMAGE * clampf(1.0 - (dist / FRAG_RADIUS) * 0.75, 0.25, 1.0)
+				earned += bot.take_damage(dmg, "You", 0)
+				DamagePipeline.dispatch_hit_damage(bot.callsign, dmg, false)
 	if earned > 0:
 		EventBus.score_changed.emit(earned, earned)
 	if _owner_player != null and is_instance_valid(_owner_player):
@@ -122,6 +130,9 @@ func _activate_flashbang() -> void:
 			var enemy: EnemyUnit = node as EnemyUnit
 			if global_position.distance_to(enemy.global_position) <= FLASH_RADIUS:
 				enemy.apply_stun(FLASH_STUN_DURATION)
+	for node: Node in get_tree().get_nodes_in_group(&"tactical_bots"):
+		if node is TacticalBot and global_position.distance_to((node as TacticalBot).global_position) <= FLASH_RADIUS:
+			(node as TacticalBot).apply_stun(FLASH_STUN_DURATION)
 	_check_player_flash()
 
 
@@ -147,6 +158,12 @@ func _apply_molotov_tick(tick_damage: float) -> void:
 		).length()
 		if flat_d <= MOLOTOV_RADIUS and absf(enemy.global_position.y - global_position.y) <= 2.6:
 			earned += enemy.take_damage(tick_damage)
+	for node: Node in get_tree().get_nodes_in_group(&"tactical_bots"):
+		if node is TacticalBot:
+			var bot: TacticalBot = node as TacticalBot
+			var bd: float = Vector2(bot.global_position.x - global_position.x, bot.global_position.z - global_position.z).length()
+			if bd <= MOLOTOV_RADIUS and absf(bot.global_position.y - global_position.y) <= 2.6:
+				bot.apply_burn(MOLOTOV_DPS, 0.7)
 	if earned > 0:
 		EventBus.score_changed.emit(earned, earned)
 	if _owner_player != null and is_instance_valid(_owner_player):

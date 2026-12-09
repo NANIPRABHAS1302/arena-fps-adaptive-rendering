@@ -23,6 +23,7 @@ var _zone_radius: float = 920.0
 var _next_zone_center: Vector2 = Vector2.ZERO
 var _next_zone_radius: float = 520.0
 var _is_outside_zone: bool = false
+var _hostile_pings: Array[Dictionary] = []
 
 
 ## Connects the radar canvas draw callback and EventBus world-streaming signals.
@@ -41,10 +42,13 @@ func _ready() -> void:
 		EventBus.safe_zone_updated.connect(_on_safe_zone_updated)
 	if not EventBus.player_zone_status_changed.is_connected(_on_player_zone_status):
 		EventBus.player_zone_status_changed.connect(_on_player_zone_status)
+	if not EventBus.bot_fired.is_connected(_on_bot_fired):
+		EventBus.bot_fired.connect(_on_bot_fired)
 
 
 ## Updates live world coordinates, cardinal compass bearing, cell status, and radar each frame.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_step_hostile_pings(delta)
 	if _player == null or not is_instance_valid(_player):
 		return
 	var pos: Vector3 = _player.global_position
@@ -133,6 +137,25 @@ func _on_player_zone_status(is_outside: bool, _current_dps: float) -> void:
 	_is_outside_zone = is_outside
 
 
+func _on_bot_fired(world_pos: Vector3, team_id: int) -> void:
+	if team_id == 0:
+		return
+	_hostile_pings.append({"pos": Vector2(world_pos.x, world_pos.z), "ttl": 2.4})
+	if _hostile_pings.size() > 12:
+		_hostile_pings.pop_front()
+
+
+func _step_hostile_pings(delta: float) -> void:
+	var i: int = _hostile_pings.size() - 1
+	while i >= 0:
+		var ttl: float = float(_hostile_pings[i]["ttl"]) - delta
+		if ttl <= 0.0:
+			_hostile_pings.remove_at(i)
+		else:
+			_hostile_pings[i]["ttl"] = ttl
+		i -= 1
+
+
 func _on_grid_canvas_draw() -> void:
 	if grid_canvas == null:
 		return
@@ -181,6 +204,7 @@ func _on_grid_canvas_draw() -> void:
 	# Draw live safe-zone circles and outside-zone guiding line.
 	if _zone_active:
 		_draw_safe_zone_overlay(sz, half_world)
+	_draw_bot_markers(sz, half_world)
 
 	# Draw live player dot and facing arrow in normalized world coordinates.
 	if _player != null and is_instance_valid(_player):
@@ -213,6 +237,20 @@ func _world_to_canvas(world_xz: Vector2, sz: Vector2, half_world: float) -> Vect
 	var u: float = (world_xz.x + half_world) / _map_def.world_size_m
 	var v: float = (world_xz.y + half_world) / _map_def.world_size_m
 	return Vector2(u * sz.x, v * sz.y)
+
+
+func _draw_bot_markers(sz: Vector2, half_world: float) -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"tactical_bots"):
+		if node is TacticalBot:
+			var bot: TacticalBot = node as TacticalBot
+			if bot.is_player_teammate and bot.is_alive():
+				var p: Vector2 = _world_to_canvas(Vector2(bot.global_position.x, bot.global_position.z), sz, half_world)
+				grid_canvas.draw_circle(p, 2.8, Color(0.22, 0.92, 1.0, 0.95))
+	for ping: Dictionary in _hostile_pings:
+		var ttl: float = float(ping["ttl"])
+		var alpha: float = clampf(ttl / 2.4, 0.0, 1.0)
+		var pt: Vector2 = _world_to_canvas(ping["pos"] as Vector2, sz, half_world)
+		grid_canvas.draw_circle(pt, 2.2 + (1.0 - alpha) * 2.5, Color(1.0, 0.24, 0.22, alpha * 0.85))
 
 
 func _draw_player_marker(center: Vector2) -> void:

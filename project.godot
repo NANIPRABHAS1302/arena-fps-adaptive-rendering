@@ -123,6 +123,11 @@ toggle_map={
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":4194339)
 ]
 }
+toggle_match_menu={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194340)
+]
+}
 toggle_view_mode={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":86)

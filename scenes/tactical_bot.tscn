@@ -1,0 +1,106 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/tactical_bot.gd" id="1_bot"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_bot"]
+radius = 0.42
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
+albedo_color = Color(0.22, 0.25, 0.3, 1)
+roughness = 0.62
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gun"]
+albedo_color = Color(0.12, 0.14, 0.16, 1)
+metallic = 0.78
+roughness = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ally"]
+shading_mode = 0
+albedo_color = Color(0.2, 0.94, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_torso"]
+material = SubResource("StandardMaterial3D_body")
+size = Vector3(0.54, 0.66, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vest"]
+size = Vector3(0.58, 0.38, 0.36)
+
+[sub_resource type="BoxMesh" id="BoxMesh_head"]
+material = SubResource("StandardMaterial3D_body")
+size = Vector3(0.3, 0.3, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_visor"]
+size = Vector3(0.26, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_leg"]
+material = SubResource("StandardMaterial3D_body")
+size = Vector3(0.18, 0.68, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm"]
+material = SubResource("StandardMaterial3D_body")
+size = Vector3(0.15, 0.54, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rifle"]
+material = SubResource("StandardMaterial3D_gun")
+size = Vector3(0.09, 0.12, 0.64)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ally_marker"]
+material = SubResource("StandardMaterial3D_ally")
+size = Vector3(0.22, 0.22, 0.22)
+
+[node name="TacticalBot" type="CharacterBody3D"]
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("1_bot")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_bot")
+
+[node name="BodyVisual" type="Node3D" parent="."]
+
+[node name="Torso" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, 0)
+mesh = SubResource("BoxMesh_torso")
+
+[node name="VestPlate" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("BoxMesh_vest")
+
+[node name="Head" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, 0)
+mesh = SubResource("BoxMesh_head")
+
+[node name="Visor" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, -0.15)
+mesh = SubResource("BoxMesh_visor")
+
+[node name="LegL" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.35, 0)
+mesh = SubResource("BoxMesh_leg")
+
+[node name="LegR" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.35, 0)
+mesh = SubResource("BoxMesh_leg")
+
+[node name="ArmL" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 1.04, -0.05)
+mesh = SubResource("BoxMesh_arm")
+
+[node name="ArmR" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 1.04, -0.12)
+mesh = SubResource("BoxMesh_arm")
+
+[node name="Rifle" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.08, -0.45)
+mesh = SubResource("BoxMesh_rifle")
+
+[node name="AllyMarker" type="MeshInstance3D" parent="."]
+visible = false
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0, 2.24, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ally_marker")
+
+[node name="MuzzlePoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.12, -0.82)

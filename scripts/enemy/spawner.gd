@@ -89,6 +89,12 @@ func start_wave(wave_number: int) -> void:
 	alive_count_changed.emit(_active_enemies.size(), MAX_ACTIVE_ENEMIES)
 
 
+## Clears active enemies and projectiles while paused for Grassland 10-slot match mode.
+func clear_for_match_mode() -> void:
+	_clear_active_combatants()
+	_pending_archetypes.clear()
+
+
 ## Pauses or resumes wave spawning and freezes all currently active enemies.
 func set_spawning_paused(paused: bool) -> void:
 	_is_paused = paused

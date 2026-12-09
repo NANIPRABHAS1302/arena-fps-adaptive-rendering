@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/arena/environment_manager.gd" id="4_env_mgr"]
 [ext_resource type="Script" path="res://scripts/core/game_bootstrap.gd" id="5_bootstrap"]
 [ext_resource type="Script" path="res://scripts/world/map_controller.gd" id="6_map_ctrl"]
+[ext_resource type="Script" path="res://scripts/match/match_director.gd" id="7_match_dir"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("6_map_ctrl")
@@ -26,6 +27,12 @@ follow_target_path = NodePath("../Player/CameraRig")
 [node name="EnemySpawner" type="Node3D" parent="."]
 script = ExtResource("3_spawner")
 player_path = NodePath("../Player")
+
+[node name="MatchDirector" type="Node3D" parent="."]
+script = ExtResource("7_match_dir")
+player_path = NodePath("../Player")
+spawner_path = NodePath("../EnemySpawner")
+map_controller_path = NodePath("..")
 
 [node name="HUD" parent="." instance=ExtResource("2_hud")]
 player_path = NodePath("../Player")
