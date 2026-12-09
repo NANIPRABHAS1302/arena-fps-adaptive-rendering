@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/lan_lobby_overlay.gd" id="1_lan_ui"]
+[ext_resource type="Script" path="res://scripts/ui/online_lobby_panel.gd" id="2_online_ui"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lan_panel"]
 bg_color = Color(0.04, 0.06, 0.1, 0.95)
@@ -41,10 +42,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -440.0
-offset_top = -245.0
-offset_right = 440.0
-offset_bottom = 245.0
+offset_left = -460.0
+offset_top = -315.0
+offset_right = 460.0
+offset_bottom = 315.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_lan_panel")
@@ -64,7 +65,7 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.98, 1, 1)
 theme_override_font_sizes/font_size = 19
-text = "ARENA X — LAN MULTIPLAYER LOBBY (ENET / UDP)  [F10]"
+text = "ARENA X — LAN & ONLINE MULTIPLAYER LOBBY  [F10]"
 
 [node name="StatusLabel" type="Label" parent="Panel/Margin/VBox"]
 layout_mode = 2
@@ -183,6 +184,89 @@ layout_mode = 2
 size_flags_vertical = 3
 
 [node name="RosterBox" type="VBoxContainer" parent="Panel/Margin/VBox/Columns/RosterCol/RosterScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="OnlineSection" type="VBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+script = ExtResource("2_online_ui")
+callsign_edit_path = NodePath("../TopInputs/CallsignEdit")
+status_label_path = NodePath("../StatusLabel")
+
+[node name="OnlineHdr" type="Label" parent="Panel/Margin/VBox/OnlineSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.68, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "ONLINE DEDICATED SERVERS (DIRECTORY & ROOM CODE)"
+
+[node name="DirRow" type="HBoxContainer" parent="Panel/Margin/VBox/OnlineSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DirLbl" type="Label" parent="Panel/Margin/VBox/OnlineSection/DirRow"]
+layout_mode = 2
+text = "Directory:"
+
+[node name="DirUrlEdit" type="LineEdit" parent="Panel/Margin/VBox/OnlineSection/DirRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "http://127.0.0.1:8085"
+
+[node name="RefreshBtn" type="Button" parent="Panel/Margin/VBox/OnlineSection/DirRow"]
+layout_mode = 2
+text = "Refresh Server List"
+
+[node name="CodeRow" type="HBoxContainer" parent="Panel/Margin/VBox/OnlineSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CodeLbl" type="Label" parent="Panel/Margin/VBox/OnlineSection/CodeRow"]
+layout_mode = 2
+text = "Room Code:"
+
+[node name="CodeEdit" type="LineEdit" parent="Panel/Margin/VBox/OnlineSection/CodeRow"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+text = "ARX-01"
+placeholder_text = "ARX-01"
+
+[node name="CodeJoinBtn" type="Button" parent="Panel/Margin/VBox/OnlineSection/CodeRow"]
+layout_mode = 2
+text = "Join by Room Code"
+
+[node name="DirectDedRow" type="HBoxContainer" parent="Panel/Margin/VBox/OnlineSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DirectLbl" type="Label" parent="Panel/Margin/VBox/OnlineSection/DirectDedRow"]
+layout_mode = 2
+text = "Direct Dedicated:"
+
+[node name="DirectIpEdit" type="LineEdit" parent="Panel/Margin/VBox/OnlineSection/DirectDedRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "127.0.0.1"
+
+[node name="DirectPortSpin" type="SpinBox" parent="Panel/Margin/VBox/OnlineSection/DirectDedRow"]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+min_value = 1024.0
+max_value = 65535.0
+value = 7777.0
+
+[node name="DirectJoinBtn" type="Button" parent="Panel/Margin/VBox/OnlineSection/DirectDedRow"]
+layout_mode = 2
+text = "Join Dedicated"
+
+[node name="ServersScroll" type="ScrollContainer" parent="Panel/Margin/VBox/OnlineSection"]
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ServersBox" type="VBoxContainer" parent="Panel/Margin/VBox/OnlineSection/ServersScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4

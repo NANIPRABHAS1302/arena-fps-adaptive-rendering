@@ -21,8 +21,10 @@ const ROOM_STALE_SEC: float = 3.5
 var _peer: ENetMultiplayerPeer = null
 var _is_lan: bool = false
 var _is_host: bool = false
+var _is_dedicated: bool = false
 var _local_callsign: String = "Player"
 var _room_name: String = "ARENA X LAN"
+var _online_room_code: String = ""
 var _host_port: int = DEFAULT_PORT
 var _host_rules: MatchRules = null
 var _beacon_player_count: int = 1
@@ -70,6 +72,8 @@ func host_lan(
 	multiplayer.multiplayer_peer = _peer
 	_is_lan = true
 	_is_host = true
+	_is_dedicated = false
+	_online_room_code = ""
 	_host_port = clamped_port
 	_room_name = room_name.strip_edges() if not room_name.strip_edges().is_empty() else "ARENA X LAN"
 	_local_callsign = callsign.strip_edges() if not callsign.strip_edges().is_empty() else "Host"
@@ -100,12 +104,43 @@ func join_lan(ip: String = "127.0.0.1", port: int = DEFAULT_PORT, callsign: Stri
 	session_mode_changed.emit(true, false)
 	return OK
 
-## Closes any active ENet LAN peer and UDP broadcast, cleanly restoring offline authority.
+## Starts a headless/dedicated ENet server on `port` (`max_clients = 10`, peer 1 is pure authority).
+func host_dedicated(port: int, room_code: String, rules: MatchRules) -> Error:
+	disconnect_session()
+	var enet: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	var clamped_port: int = clampi(port, 1024, 65535)
+	var err: Error = enet.create_server(clamped_port, MatchRules.HARD_MAX_PARTICIPANTS)
+	if err != OK:
+		network_error.emit("Dedicated server failed on port %d (err %d)." % [clamped_port, err])
+		return err
+	_peer = enet
+	multiplayer.multiplayer_peer = _peer
+	_is_lan = true
+	_is_host = true
+	_is_dedicated = true
+	_host_port = clamped_port
+	_online_room_code = room_code.strip_edges().to_upper()
+	_room_name = "Dedicated [%s]" % _online_room_code
+	_local_callsign = "SERVER"
+	_host_rules = rules if rules != null else MatchRules.create_default()
+	_host_rules.connectivity_mode = MatchRules.ConnectivityMode.ONLINE
+	host_started.emit(_host_port, _room_name)
+	session_mode_changed.emit(true, true)
+	return OK
+
+## Connects to an online dedicated ENet server at `ip:port` using `room_code`.
+func join_online(ip: String, port: int, callsign: String, room_code: String = "") -> Error:
+	_online_room_code = room_code.strip_edges().to_upper()
+	return join_lan(ip, port, callsign)
+
+## Closes any active ENet peer and UDP broadcast, cleanly restoring offline authority.
 func disconnect_session() -> void:
 	_stop_beacon_broadcast()
 	var was_lan: bool = _is_lan
 	_is_lan = false
 	_is_host = false
+	_is_dedicated = false
+	_online_room_code = ""
 	if _peer != null:
 		_peer.close()
 		_peer = null
@@ -135,7 +170,7 @@ func stop_browsing() -> void:
 		_udp_listener.close()
 		_udp_listener = null
 
-## Updates the active human player count advertised in the host UDP LAN beacon.
+## Updates active human player count advertised in the host UDP LAN beacon.
 func set_beacon_player_count(count: int) -> void:
 	_beacon_player_count = clampi(count, 1, MatchRules.HARD_MAX_PARTICIPANTS)
 
@@ -148,32 +183,23 @@ func set_beacon_active(active: bool) -> void:
 			_stop_beacon_broadcast()
 
 ## Returns true when running in local offline single-player mode.
-func is_offline() -> bool:
-	return not _is_lan
-
-## Returns true when an ENet LAN session (Host or Client) is active.
-func is_lan_active() -> bool:
-	return _is_lan
-
-## Returns true when this instance is the authoritative ENet LAN Host (peer 1).
-func is_host() -> bool:
-	return _is_lan and _is_host
-
-## Returns the local peer ID (`1` for Offline/Host, `>1` for connected LAN Clients).
-func get_local_peer_id() -> int:
-	return multiplayer.get_unique_id() if _is_lan else 1
-
+func is_offline() -> bool: return not _is_lan
+## Returns true when an ENet LAN/Online session (Host or Client) is active.
+func is_lan_active() -> bool: return _is_lan
+## Returns true when this instance is the authoritative ENet Host (peer 1).
+func is_host() -> bool: return _is_lan and _is_host
+## Returns true when this instance is running as a pure headless/dedicated server authority.
+func is_dedicated_server() -> bool: return _is_lan and _is_host and _is_dedicated
+## Returns the active online room code string (empty in LAN/Offline mode).
+func get_room_code() -> String: return _online_room_code
+## Returns the local peer ID (`1` for Offline/Host, `>1` for connected Clients).
+func get_local_peer_id() -> int: return multiplayer.get_unique_id() if _is_lan else 1
 ## Returns the configured local player callsign.
-func get_local_callsign() -> String:
-	return _local_callsign
-
+func get_local_callsign() -> String: return _local_callsign
 ## Returns the hosted room name string.
-func get_room_name() -> String:
-	return _room_name
-
-## Returns the host MatchRules resource configured on `host_lan()`.
-func get_host_rules() -> MatchRules:
-	return _host_rules
+func get_room_name() -> String: return _room_name
+## Returns the host MatchRules resource configured on `host_lan()` or `host_dedicated()`.
+func get_host_rules() -> MatchRules: return _host_rules
 
 ## Returns a snapshot array of currently discovered LAN rooms.
 func get_discovered_rooms() -> Array[Dictionary]:

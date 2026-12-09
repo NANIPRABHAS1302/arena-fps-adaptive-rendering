@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/match/match_director.gd" id="7_match_dir"]
 [ext_resource type="Script" path="res://scripts/network/room_manager.gd" id="8_room_mgr"]
 [ext_resource type="Script" path="res://scripts/network/match_sync_bridge.gd" id="9_sync_bridge"]
+[ext_resource type="Script" path="res://scripts/network/dedicated_server.gd" id="10_ded_srv"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("6_map_ctrl")
@@ -45,6 +46,15 @@ player_path = NodePath("../Player")
 room_manager_path = NodePath("../RoomManager")
 map_controller_path = NodePath("..")
 match_director_path = NodePath("../MatchDirector")
+
+[node name="DedicatedServerController" type="Node" parent="."]
+script = ExtResource("10_ded_srv")
+player_path = NodePath("../Player")
+hud_path = NodePath("../HUD")
+room_manager_path = NodePath("../RoomManager")
+map_controller_path = NodePath("..")
+match_director_path = NodePath("../MatchDirector")
+spawner_path = NodePath("../EnemySpawner")
 
 [node name="HUD" parent="." instance=ExtResource("2_hud")]
 player_path = NodePath("../Player")

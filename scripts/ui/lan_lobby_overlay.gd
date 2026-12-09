@@ -173,9 +173,16 @@ func _on_roster_updated(roster: Array[Dictionary], mode_name: String, seed_val: 
 		c.queue_free()
 	if roster.is_empty():
 		var empty: Label = Label.new()
-		empty.text = "Not in a LAN room."
+		empty.text = "Not in a LAN / Online room."
 		roster_box.add_child(empty)
 		return
+	var is_ded: bool = _room_manager != null and _room_manager.is_dedicated_room()
+	var cd: float = _room_manager.get_auto_start_remaining() if _room_manager != null else -1.0
+	if is_ded:
+		var badge: Label = Label.new()
+		badge.text = "[DEDICATED SERVER]" if cd < 0.0 else "[DEDICATED SERVER] Starting in %ds..." % int(ceil(cd))
+		badge.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34, 1.0))
+		roster_box.add_child(badge)
 	_set_status("Room: %s  |  Mode: %s  |  Seed: %d  |  Humans: %d/10" % [room_name, mode_name, seed_val, roster.size()], false)
 	for entry: Dictionary in roster:
 		var lbl: Label = Label.new()
@@ -195,11 +202,13 @@ func _on_roster_updated(roster: Array[Dictionary], mode_name: String, seed_val: 
 func _refresh_controls() -> void:
 	var in_lan: bool = NetworkManager.is_lan_active()
 	var is_host: bool = NetworkManager.is_host()
+	var is_ded: bool = _room_manager != null and _room_manager.is_dedicated_room()
 	if host_btn != null:
 		host_btn.disabled = in_lan
 	if join_btn != null:
 		join_btn.disabled = in_lan
 	if start_match_btn != null:
+		start_match_btn.visible = not is_ded
 		start_match_btn.disabled = not is_host
 	if leave_btn != null:
 		leave_btn.disabled = not in_lan
