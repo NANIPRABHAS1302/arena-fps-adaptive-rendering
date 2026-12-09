@@ -1,12 +1,16 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
 [ext_resource type="Script" path="res://scripts/enemy/spawner.gd" id="4_spawner"]
 [ext_resource type="Script" path="res://scripts/arena/environment_manager.gd" id="5_env_mgr"]
+[ext_resource type="Script" path="res://scripts/core/game_bootstrap.gd" id="6_bootstrap"]
 
 [node name="Main" type="Node3D"]
+
+[node name="GameBootstrap" type="Node" parent="."]
+script = ExtResource("6_bootstrap")
 
 [node name="Arena" parent="." instance=ExtResource("1_arena")]
 

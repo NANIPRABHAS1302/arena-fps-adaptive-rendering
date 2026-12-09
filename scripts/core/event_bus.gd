@@ -1,0 +1,50 @@
+extends Node
+## Global signal hub (`EventBus` autoload) providing loosely coupled communication
+## across ARENA X match lifecycle, player, environment, and client-side telemetry modules.
+
+# Match & Session Lifecycle
+signal match_state_changed(previous_state: String, new_state: String)
+signal session_configured(team_mode: String, connectivity_mode: String, seed_value: int)
+signal slot_allocated(slot_index: int, team_id: int, participant_id: String, is_bot: bool)
+signal slot_released(slot_index: int, participant_id: String)
+signal wave_changed(wave_number: int)
+signal alive_enemies_changed(alive_count: int, max_enemies: int)
+
+# Player State
+signal player_health_changed(current_health: int, max_health: int)
+signal player_died(participant_id: String)
+signal player_respawned(participant_id: String)
+signal score_changed(total_score: int, delta_score: int)
+
+# World & Environment
+signal environment_preset_changed(preset_name: String)
+
+# Client-Side Adaptive Rendering & Research Telemetry (never authoritative for gameplay)
+signal frame_metrics_updated(avg_frame_ms: float, avg_fps: float, low_1pct_fps: float)
+signal quality_tier_changed(mode_name: String, render_scale: float, tier_name: String)
+signal telemetry_logged(benchmark_id: String, row_count: int)
+
+
+## Emits a match lifecycle state transition notification.
+func emit_match_state(previous_state: String, new_state: String) -> void:
+	match_state_changed.emit(previous_state, new_state)
+
+
+## Emits a session configuration notification after MatchRules validation.
+func emit_session_configured(team_mode: String, connectivity_mode: String, seed_value: int) -> void:
+	session_configured.emit(team_mode, connectivity_mode, seed_value)
+
+
+## Emits an environment weather/lighting preset change notification.
+func emit_environment_preset(preset_name: String) -> void:
+	environment_preset_changed.emit(preset_name)
+
+
+## Emits client-side frame timing metrics for HUD or adaptive-rendering listeners.
+func emit_frame_metrics(avg_frame_ms: float, avg_fps: float, low_1pct_fps: float) -> void:
+	frame_metrics_updated.emit(avg_frame_ms, avg_fps, low_1pct_fps)
+
+
+## Emits client-side adaptive quality tier changes for HUD and CSV telemetry logging.
+func emit_quality_tier(mode_name: String, render_scale: float, tier_name: String) -> void:
+	quality_tier_changed.emit(mode_name, render_scale, tier_name)

@@ -6,6 +6,11 @@ config/name="Arena FPS Adaptive Rendering"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("Forward Plus")
 
+[autoload]
+
+EventBus="*res://scripts/core/event_bus.gd"
+SessionCoordinator="*res://scripts/core/session_coordinator.gd"
+
 [input]
 
 move_forward={
