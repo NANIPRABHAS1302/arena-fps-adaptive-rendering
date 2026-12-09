@@ -15,6 +15,7 @@ extends Node
 
 var _pitch_offset_rad: float = 0.0
 var _yaw_offset_rad: float = 0.0
+var _recovery_multiplier: float = 1.0
 
 
 ## Adds vertical and horizontal recoil kick for a fired shot and returns updated offsets.
@@ -44,7 +45,7 @@ func apply_shot_recoil(
 
 ## Smoothly decays cumulative recoil offsets toward zero each render frame.
 func step_recovery(delta: float) -> Vector2:
-	var blend: float = 1.0 - exp(-spring_recovery_speed * delta)
+	var blend: float = 1.0 - exp(-spring_recovery_speed * _recovery_multiplier * delta)
 	_pitch_offset_rad = lerpf(_pitch_offset_rad, 0.0, blend)
 	_yaw_offset_rad = lerpf(_yaw_offset_rad, 0.0, blend)
 	if absf(_pitch_offset_rad) < 0.0002:
@@ -52,6 +53,11 @@ func step_recovery(delta: float) -> Vector2:
 	if absf(_yaw_offset_rad) < 0.0002:
 		_yaw_offset_rad = 0.0
 	return get_recoil_offsets()
+
+
+## Sets a temporary recoil recovery multiplier (e.g., `1.45` from Cool Drink).
+func set_recovery_multiplier(multiplier: float) -> void:
+	_recovery_multiplier = clampf(multiplier, 0.5, 3.0)
 
 
 ## Computes dynamic cone spread (degrees) from weapon base, stance, speed, ADS, and mods.

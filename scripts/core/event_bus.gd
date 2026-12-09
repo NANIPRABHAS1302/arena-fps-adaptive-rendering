@@ -27,6 +27,13 @@ signal active_slot_changed(slot_index: int, weapon_item: Resource)
 signal weapon_attachments_changed(slot_index: int, summary: String)
 signal interact_prompt_changed(prompt_text: String)
 signal inventory_overlay_toggled(is_open: bool)
+signal shop_overlay_toggled(is_open: bool)
+signal gear_tier_changed(vest_lvl: int, vest_dur: int, vest_max: int, helm_lvl: int, helm_dur: int, helm_max: int)
+signal throwable_state_changed(active_name: String, active_count: int, is_armed: bool)
+signal flashbang_triggered(intensity: float)
+signal credits_changed(current_credits: int, delta_credits: int)
+signal consumable_buff_changed(energy_left: float, cool_left: float, use_progress: float, use_name: String)
+signal weapon_upgrade_changed(slot_index: int, tier_level: int, damage_mult: float, recoil_mult: float)
 
 # World & Environment
 signal environment_preset_changed(preset_name: String)
@@ -93,6 +100,41 @@ func emit_inventory_changed(
 ## Emits the current world interaction prompt string (empty string hides the prompt).
 func emit_interact_prompt(prompt_text: String) -> void:
 	interact_prompt_changed.emit(prompt_text)
+
+
+## Emits tiered ballistic vest and helmet durability/level updates.
+func emit_gear_tier(vest_lvl: int, vest_dur: int, vest_max: int, helm_lvl: int, helm_dur: int, helm_max: int) -> void:
+	gear_tier_changed.emit(vest_lvl, vest_dur, vest_max, helm_lvl, helm_dur, helm_max)
+
+
+## Emits active throwable selection, count, and armed state updates.
+func emit_throwable_state(active_name: String, active_count: int, is_armed: bool) -> void:
+	throwable_state_changed.emit(active_name, active_count, is_armed)
+
+
+## Emits a client-side flashbang screen whiteout trigger (`0.0`..`1.0`).
+func emit_flashbang(intensity: float) -> void:
+	flashbang_triggered.emit(clampf(intensity, 0.0, 1.0))
+
+
+## Emits tactical credits balance changes.
+func emit_credits(current_credits: int, delta_credits: int) -> void:
+	credits_changed.emit(current_credits, delta_credits)
+
+
+## Emits active drink buff timers and consumable use progress for HUD display.
+func emit_consumable_buff(energy_left: float, cool_left: float, use_progress: float, use_name: String) -> void:
+	consumable_buff_changed.emit(energy_left, cool_left, use_progress, use_name)
+
+
+## Emits tactical shop overlay visibility changes.
+func emit_shop_overlay(is_open: bool) -> void:
+	shop_overlay_toggled.emit(is_open)
+
+
+## Emits equipped primary weapon upgrade tier changes.
+func emit_weapon_upgrade(slot_index: int, tier_level: int, damage_mult: float, recoil_mult: float) -> void:
+	weapon_upgrade_changed.emit(slot_index, tier_level, damage_mult, recoil_mult)
 
 
 ## Emits an environment weather/lighting preset change notification.

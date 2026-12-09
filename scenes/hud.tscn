@@ -1,8 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_overlay.gd" id="2_inv_overlay"]
 [ext_resource type="Script" path="res://scripts/ui/minimap_widget.gd" id="3_minimap"]
+[ext_resource type="Script" path="res://scripts/ui/gear_hud_widget.gd" id="4_gear_hud"]
+[ext_resource type="PackedScene" path="res://scenes/tactical_shop_overlay.tscn" id="5_shop_overlay"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.08, 0.11, 0.78)
@@ -619,3 +621,124 @@ theme_override_colors/font_color = Color(0.94, 0.96, 0.99, 1)
 theme_override_font_sizes/font_size = 15
 text = "Press ENTER or SPACE to restart (HP, Score & Wave 1)"
 horizontal_alignment = 1
+
+[node name="GearHUDWidget" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_gear_hud")
+
+[node name="TacticalBar" type="PanelContainer" parent="Root/GearHUDWidget"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -54.0
+offset_right = 280.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/GearHUDWidget/TacticalBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="HBox" type="HBoxContainer" parent="Root/GearHUDWidget/TacticalBar/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="CreditsLabel" type="Label" parent="Root/GearHUDWidget/TacticalBar/Margin/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.34, 1)
+theme_override_font_sizes/font_size = 13
+text = "600 CR [B]"
+
+[node name="GearLabel" type="Label" parent="Root/GearHUDWidget/TacticalBar/Margin/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.86, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "V-0(0) | H-0(0)"
+
+[node name="ThrowableLabel" type="Label" parent="Root/GearHUDWidget/TacticalBar/Margin/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.88, 0.65, 1)
+theme_override_font_sizes/font_size = 13
+text = "[Q] Frag x2 [T]"
+
+[node name="BuffLabel" type="Label" parent="Root/GearHUDWidget/TacticalBar/Margin/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.96, 0.66, 1)
+theme_override_font_sizes/font_size = 13
+text = "[H] Heal"
+
+[node name="UseProgressPanel" type="PanelContainer" parent="Root/GearHUDWidget"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -125.0
+offset_top = 92.0
+offset_right = 125.0
+offset_bottom = 138.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/GearHUDWidget/UseProgressPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="Root/GearHUDWidget/UseProgressPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="UseLabel" type="Label" parent="Root/GearHUDWidget/UseProgressPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Using Medikit..."
+horizontal_alignment = 1
+
+[node name="UseBar" type="ProgressBar" parent="Root/GearHUDWidget/UseProgressPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+show_percentage = false
+
+[node name="FlashbangOverlay" type="ColorRect" parent="Root/GearHUDWidget"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
+[node name="TacticalShopOverlay" parent="Root" instance=ExtResource("5_shop_overlay")]

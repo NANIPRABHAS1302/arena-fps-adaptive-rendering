@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/controller.gd" id="1_controller"]
 [ext_resource type="Script" path="res://scripts/player/weapon.gd" id="2_weapon"]
@@ -6,6 +6,10 @@
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="4_camera_rig"]
 [ext_resource type="Script" path="res://scripts/equipment/inventory_component.gd" id="5_inventory"]
 [ext_resource type="Script" path="res://scripts/combat/recoil_controller.gd" id="6_recoil"]
+[ext_resource type="Script" path="res://scripts/equipment/armor_gear_component.gd" id="7_armor_gear"]
+[ext_resource type="Script" path="res://scripts/combat/throwables/throwable_controller.gd" id="8_throwables"]
+[ext_resource type="Script" path="res://scripts/equipment/consumable_effects.gd" id="9_consumables"]
+[ext_resource type="Script" path="res://scripts/equipment/tactical_economy.gd" id="10_economy"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -91,6 +95,18 @@ script = ExtResource("3_state_machine")
 
 [node name="InventoryComponent" type="Node" parent="."]
 script = ExtResource("5_inventory")
+
+[node name="ArmorGearComponent" type="Node" parent="."]
+script = ExtResource("7_armor_gear")
+
+[node name="ThrowableController" type="Node" parent="."]
+script = ExtResource("8_throwables")
+
+[node name="ConsumableEffects" type="Node" parent="."]
+script = ExtResource("9_consumables")
+
+[node name="TacticalEconomy" type="Node" parent="."]
+script = ExtResource("10_economy")
 
 [node name="BodyVisual" type="Node3D" parent="."]
 

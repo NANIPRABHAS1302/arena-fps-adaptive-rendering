@@ -5,8 +5,11 @@ extends RefCounted
 
 const LOOT_PICKUP_SCENE: PackedScene = preload("res://scenes/loot_pickup.tscn")
 const LOOT_PRESETS: Array[String] = [
-	"ammo_rifle", "ammo_shotgun", "ammo_pistol", "medkit",
-	"vest_tactical", "optic_holo_2x", "barrel_compensator", "optic_scout_3x",
+	"ammo_rifle", "ammo_shotgun", "ammo_pistol",
+	"first_aid", "medkit", "energy_drink", "cool_drink",
+	"grenade_frag", "grenade_smoke", "grenade_flash", "grenade_molotov",
+	"vest_lv1", "vest_lv2", "vest_lv3", "helmet_lv1", "helmet_lv2", "helmet_lv3",
+	"optic_holo_2x", "barrel_compensator", "optic_scout_3x",
 ]
 
 static var _trunk_mesh: CylinderMesh = null

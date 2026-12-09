@@ -110,15 +110,13 @@ func use_backpack_item(backpack_index: int, player: PlayerController) -> bool:
 	if item.category == ItemData.Category.ATTACHMENT:
 		return equip_attachment_from_backpack(backpack_index)
 	if item.category == ItemData.Category.ARMOR:
-		if not player.equip_armor(item.armor_amount):
+		if not player.equip_gear_item(item):
 			return false
 		_decrement_backpack_entry(backpack_index, 1)
 		_sync_weight_and_emit()
 		return true
-	if item.category == ItemData.Category.CONSUMABLE and player.heal(item.heal_amount):
-		_decrement_backpack_entry(backpack_index, 1)
-		_sync_weight_and_emit()
-		return true
+	if item.category == ItemData.Category.CONSUMABLE:
+		return player.start_consumable_use(item)
 	return false
 
 ## Equips an ATTACHMENT item from `backpack_index` onto the active primary weapon (or Primary 1).
@@ -224,6 +222,11 @@ func get_current_weight_kg() -> float:
 ## Returns configured maximum carry weight in kilograms.
 func get_max_weight_kg() -> float:
 	return max_weight_kg
+
+## Updates maximum backpack carry weight (used by Tactical Armory upgrades).
+func set_max_weight_kg(new_max_kg: float) -> void:
+	max_weight_kg = clampf(new_max_kg, 10.0, 100.0)
+	_sync_weight_and_emit()
 
 func _decrement_backpack_entry(index: int, amount: int) -> void:
 	var next_qty: int = int(_backpack[index]["quantity"]) - amount

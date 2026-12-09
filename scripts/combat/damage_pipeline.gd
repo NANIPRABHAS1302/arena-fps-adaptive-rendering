@@ -43,20 +43,30 @@ static func apply_weapon_hit(collider: Object, hit_position: Vector3, base_damag
 
 ## Splits `incoming_damage` across equipped armor (50% absorbed until depleted) and HP.
 static func resolve_armor_mitigation(incoming_damage: int, current_armor: int) -> Dictionary:
+	return resolve_tiered_mitigation(incoming_damage, current_armor, ARMOR_ABSORPTION_RATIO)
+
+
+## Splits `incoming_damage` using a custom `mitigation_ratio` (`0.0`..`0.85`) and durability pool.
+static func resolve_tiered_mitigation(
+	incoming_damage: int,
+	current_durability: int,
+	mitigation_ratio: float
+) -> Dictionary:
 	var dmg: int = maxi(0, incoming_damage)
-	var armor: int = maxi(0, current_armor)
-	if dmg <= 0 or armor <= 0:
+	var dur: int = maxi(0, current_durability)
+	var ratio: float = clampf(mitigation_ratio, 0.0, 0.85)
+	if dmg <= 0 or dur <= 0 or ratio <= 0.0:
 		return {
 			"hp_damage": dmg,
 			"armor_damage": 0,
-			"remaining_armor": armor,
+			"remaining_armor": dur,
 		}
-	var desired_absorb: int = maxi(1, int(ceil(float(dmg) * ARMOR_ABSORPTION_RATIO)))
-	var absorbed: int = mini(armor, desired_absorb)
+	var desired_absorb: int = maxi(1, int(ceil(float(dmg) * ratio)))
+	var absorbed: int = mini(dur, desired_absorb)
 	return {
 		"hp_damage": dmg - absorbed,
 		"armor_damage": absorbed,
-		"remaining_armor": armor - absorbed,
+		"remaining_armor": dur - absorbed,
 	}
 
 

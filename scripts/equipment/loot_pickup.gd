@@ -13,6 +13,7 @@ extends Area3D
 @onready var visual_mesh: MeshInstance3D = $VisualMesh
 
 var _item: ItemData = null
+var _custom_visual: Node3D = null
 var _base_visual_y: float = 0.0
 var _time_acc: float = 0.0
 
@@ -33,11 +34,12 @@ func _ready() -> void:
 
 ## Animates subtle rotation and vertical bobbing for easy spatial recognition.
 func _process(delta: float) -> void:
-	if visual_mesh == null:
+	var target: Node3D = _custom_visual if _custom_visual != null else visual_mesh
+	if target == null:
 		return
 	_time_acc += delta
-	visual_mesh.rotate_y(spin_speed * delta)
-	visual_mesh.position.y = _base_visual_y + sin(_time_acc * bob_speed) * bob_amplitude
+	target.rotate_y(spin_speed * delta)
+	target.position.y = _base_visual_y + sin(_time_acc * bob_speed) * bob_amplitude
 
 
 ## Configures this pickup at runtime (used when dropping items from InventoryComponent).
@@ -94,8 +96,20 @@ func _on_body_exited(body: Node3D) -> void:
 
 
 func _apply_visual_style() -> void:
+	if _custom_visual != null and is_instance_valid(_custom_visual):
+		_custom_visual.queue_free()
+		_custom_visual = null
 	if visual_mesh == null or _item == null:
 		return
+	if GearVisualBuilder.has_custom_visual(_item.item_id):
+		_custom_visual = GearVisualBuilder.build_visual(_item.item_id)
+		if _custom_visual != null:
+			_custom_visual.position = visual_mesh.position
+			_custom_visual.scale = Vector3(1.15, 1.15, 1.15)
+			add_child(_custom_visual)
+			visual_mesh.visible = false
+			return
+	visual_mesh.visible = true
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.roughness = 0.45
 	mat.emission_enabled = true
@@ -107,6 +121,8 @@ func _apply_visual_style() -> void:
 		tint = Color(0.76, 0.42, 1.0, 1.0)
 	elif _item.category == ItemData.Category.ARMOR:
 		tint = Color(0.24, 0.56, 1.0, 1.0)
+	elif _item.category == ItemData.Category.THROWABLE:
+		tint = Color(0.95, 0.52, 0.18, 1.0)
 	elif _item.item_id == "ammo_shotgun":
 		tint = Color(0.9, 0.28, 0.22, 1.0)
 	elif _item.item_id == "ammo_pistol":

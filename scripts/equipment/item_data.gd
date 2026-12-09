@@ -1,9 +1,9 @@
 class_name ItemData
 extends Resource
-## Configurable item resource describing weapons, ammunition, and consumables
-## for ARENA X equipment slots, backpack weight tracking, and world pickups.
+## Configurable item resource describing weapons, ammunition, attachments, tiered
+## armor gear, throwables, and recovery consumables for ARENA X.
 
-enum Category { PRIMARY_WEAPON, SIDEARM, MELEE, AMMO, CONSUMABLE, ATTACHMENT, ARMOR }
+enum Category { PRIMARY_WEAPON, SIDEARM, MELEE, AMMO, CONSUMABLE, ATTACHMENT, ARMOR, THROWABLE }
 
 @export var item_id: String = ""
 @export var display_name: String = ""
@@ -28,17 +28,18 @@ enum Category { PRIMARY_WEAPON, SIDEARM, MELEE, AMMO, CONSUMABLE, ATTACHMENT, AR
 @export var viewmodel_scale: Vector3 = Vector3(0.11, 0.14, 0.62)
 @export var viewmodel_color: Color = Color(0.2, 0.22, 0.26, 1.0)
 @export var heal_amount: int = 0
+@export var use_time_sec: float = 1.0
+@export var consumable_kind: String = ""
+@export var throwable_kind: String = ""
 @export var armor_amount: int = 0
+@export var armor_slot: String = "vest"
+@export var gear_tier: int = 1
 @export var attachment_id: String = ""
 
 
 ## Returns true if this item represents a firearm or melee weapon.
 func is_weapon() -> bool:
-	return (
-		category == Category.PRIMARY_WEAPON
-		or category == Category.SIDEARM
-		or category == Category.MELEE
-	)
+	return category == Category.PRIMARY_WEAPON or category == Category.SIDEARM or category == Category.MELEE
 
 
 ## Returns true if this weapon requires magazine ammunition to fire.
@@ -48,19 +49,23 @@ func uses_ammo() -> bool:
 
 ## Returns a readable category label for UI tooltips and inventory panels.
 func get_category_name() -> String:
-	if category == Category.PRIMARY_WEAPON:
-		return "Primary"
-	if category == Category.SIDEARM:
-		return "Sidearm"
-	if category == Category.MELEE:
-		return "Melee"
-	if category == Category.CONSUMABLE:
-		return "Consumable"
-	if category == Category.ATTACHMENT:
-		return "Attachment"
-	if category == Category.ARMOR:
-		return "Armor"
-	return "Ammo"
+	match category:
+		Category.PRIMARY_WEAPON:
+			return "Primary"
+		Category.SIDEARM:
+			return "Sidearm"
+		Category.MELEE:
+			return "Melee"
+		Category.CONSUMABLE:
+			return "Consumable"
+		Category.ATTACHMENT:
+			return "Attachment"
+		Category.ARMOR:
+			return "Armor"
+		Category.THROWABLE:
+			return "Throwable"
+		_:
+			return "Ammo"
 
 
 ## Builds a standardized built-in ItemData preset by `preset_id`.
@@ -68,98 +73,45 @@ static func create_preset(preset_id: String) -> ItemData:
 	var item: ItemData = ItemData.new()
 	match preset_id:
 		"rifle":
-			item.item_id = "rifle"
-			item.display_name = "Assault Rifle"
-			item.category = Category.PRIMARY_WEAPON
-			item.unit_weight_kg = 3.4
-			item.ammo_type_id = "ammo_rifle"
-			item.is_automatic = true
-			item.fire_interval = 0.1
-			item.mag_size = 30
-			item.damage = 20.0
-			item.pellets = 1
-			item.spread_degrees = 0.6
-			item.reload_time = 1.4
-			item.crosshair_kick = 10.0
-			item.recoil_vertical_deg = 1.35
-			item.recoil_horizontal_deg = 0.45
-			item.viewmodel_scale = Vector3(0.11, 0.14, 0.62)
-			item.viewmodel_color = Color(0.2, 0.22, 0.26, 1.0)
+			_fill_weapon(item, "rifle", "Assault Rifle", Category.PRIMARY_WEAPON, 3.4, "ammo_rifle", true, 0.1, 30, 20.0, 1, 0.6, 150.0, 1.4, 10.0, 1.35, 0.45, Vector3(0.11, 0.14, 0.62), Color(0.2, 0.22, 0.26))
 		"shotgun":
-			item.item_id = "shotgun"
-			item.display_name = "Shotgun"
-			item.category = Category.PRIMARY_WEAPON
-			item.unit_weight_kg = 3.8
-			item.ammo_type_id = "ammo_shotgun"
-			item.is_automatic = false
-			item.fire_interval = 0.833
-			item.mag_size = 8
-			item.damage = 14.0
-			item.pellets = 8
-			item.spread_degrees = 4.5
-			item.reload_time = 1.8
-			item.crosshair_kick = 24.0
-			item.recoil_vertical_deg = 4.0
-			item.recoil_horizontal_deg = 1.2
-			item.viewmodel_scale = Vector3(0.16, 0.17, 0.52)
-			item.viewmodel_color = Color(0.32, 0.24, 0.18, 1.0)
+			_fill_weapon(item, "shotgun", "Shotgun", Category.PRIMARY_WEAPON, 3.8, "ammo_shotgun", false, 0.833, 8, 14.0, 8, 4.5, 150.0, 1.8, 24.0, 4.0, 1.2, Vector3(0.16, 0.17, 0.52), Color(0.32, 0.24, 0.18))
 		"pistol":
-			item.item_id = "pistol"
-			item.display_name = "Tactical Pistol"
-			item.category = Category.SIDEARM
-			item.unit_weight_kg = 1.1
-			item.ammo_type_id = "ammo_pistol"
-			item.is_automatic = false
-			item.fire_interval = 0.24
-			item.mag_size = 12
-			item.damage = 24.0
-			item.pellets = 1
-			item.spread_degrees = 1.1
-			item.reload_time = 1.1
-			item.crosshair_kick = 12.0
-			item.recoil_vertical_deg = 1.8
-			item.recoil_horizontal_deg = 0.55
-			item.viewmodel_scale = Vector3(0.08, 0.12, 0.34)
-			item.viewmodel_color = Color(0.26, 0.29, 0.34, 1.0)
+			_fill_weapon(item, "pistol", "Tactical Pistol", Category.SIDEARM, 1.1, "ammo_pistol", false, 0.24, 12, 24.0, 1, 1.1, 150.0, 1.1, 12.0, 1.8, 0.55, Vector3(0.08, 0.12, 0.34), Color(0.26, 0.29, 0.34))
 		"knife":
-			item.item_id = "knife"
-			item.display_name = "Combat Knife"
-			item.category = Category.MELEE
-			item.unit_weight_kg = 0.4
-			item.ammo_type_id = ""
-			item.is_automatic = false
-			item.fire_interval = 0.42
-			item.mag_size = 0
-			item.damage = 45.0
-			item.pellets = 1
-			item.spread_degrees = 0.0
-			item.max_range = 2.6
-			item.reload_time = 0.0
-			item.crosshair_kick = 14.0
-			item.viewmodel_scale = Vector3(0.04, 0.08, 0.36)
-			item.viewmodel_color = Color(0.72, 0.76, 0.82, 1.0)
+			_fill_weapon(item, "knife", "Combat Knife", Category.MELEE, 0.4, "", false, 0.42, 0, 45.0, 1, 0.0, 2.6, 0.0, 14.0, 0.0, 0.0, Vector3(0.04, 0.08, 0.36), Color(0.72, 0.76, 0.82))
 		"ammo_shotgun":
-			item.item_id = "ammo_shotgun"
-			item.display_name = "12G Shells"
-			item.category = Category.AMMO
-			item.unit_weight_kg = 0.045
-			item.stackable = true
-			item.max_stack = 48
+			_fill_stack(item, "ammo_shotgun", "12G Shells", Category.AMMO, 0.045, 48)
 		"ammo_pistol":
-			item.item_id = "ammo_pistol"
-			item.display_name = "9mm Ammo"
-			item.category = Category.AMMO
-			item.unit_weight_kg = 0.012
-			item.stackable = true
-			item.max_stack = 96
+			_fill_stack(item, "ammo_pistol", "9mm Ammo", Category.AMMO, 0.012, 96)
+		"first_aid":
+			_fill_consumable(item, "first_aid", "First-Aid Packet", 0.35, 6, 20, 1.0, "first_aid")
 		"medkit":
-			item.item_id = "medkit"
-			item.display_name = "Field Medkit"
-			item.category = Category.CONSUMABLE
-			item.unit_weight_kg = 0.8
-			item.stackable = true
-			item.max_stack = 5
-			item.heal_amount = 35
+			_fill_consumable(item, "medkit", "Field Medikit", 0.9, 4, 60, 2.0, "medikit")
+		"energy_drink":
+			_fill_consumable(item, "energy_drink", "Energy Drink", 0.35, 6, 15, 1.2, "energy_drink")
+		"cool_drink":
+			_fill_consumable(item, "cool_drink", "Cool Drink", 0.4, 6, 25, 1.2, "cool_drink")
+		"grenade_frag":
+			_fill_throwable(item, "grenade_frag", "Frag Grenade", 0.55, "frag")
+		"grenade_smoke":
+			_fill_throwable(item, "grenade_smoke", "Smoke Grenade", 0.5, "smoke")
+		"grenade_flash":
+			_fill_throwable(item, "grenade_flash", "Light Bomb", 0.45, "light_bomb")
+		"grenade_molotov":
+			_fill_throwable(item, "grenade_molotov", "Molotov Cocktail", 0.65, "molotov")
+		"vest_lv1":
+			_fill_armor(item, "vest_lv1", "Ballistic Vest Lv. I", 1.6, "vest", 1, 60)
+		"vest_lv2", "vest_tactical":
+			_fill_armor(item, "vest_lv2", "Ballistic Vest Lv. II", 2.2, "vest", 2, 100)
+		"vest_lv3":
+			_fill_armor(item, "vest_lv3", "Titan Vest Lv. III", 2.9, "vest", 3, 150)
+		"helmet_lv1":
+			_fill_armor(item, "helmet_lv1", "Recon Helmet Lv. I", 0.9, "helmet", 1, 40)
+		"helmet_lv2":
+			_fill_armor(item, "helmet_lv2", "Ballistic Helmet Lv. II", 1.3, "helmet", 2, 70)
+		"helmet_lv3":
+			_fill_armor(item, "helmet_lv3", "Juggernaut Helmet Lv. III", 1.8, "helmet", 3, 100)
 		"optic_holo_2x", "optic_scout_3x", "barrel_compensator", "mag_extended":
 			var att: AttachmentData = AttachmentData.create_preset(preset_id)
 			item.item_id = att.attachment_id
@@ -167,17 +119,67 @@ static func create_preset(preset_id: String) -> ItemData:
 			item.category = Category.ATTACHMENT
 			item.unit_weight_kg = att.weight_kg
 			item.attachment_id = att.attachment_id
-		"vest_tactical":
-			item.item_id = "vest_tactical"
-			item.display_name = "Tactical Vest (+50 Armor)"
-			item.category = Category.ARMOR
-			item.unit_weight_kg = 2.2
-			item.armor_amount = 50
 		_:
-			item.item_id = "ammo_rifle"
-			item.display_name = "5.56mm Ammo"
-			item.category = Category.AMMO
-			item.unit_weight_kg = 0.015
-			item.stackable = true
-			item.max_stack = 180
+			_fill_stack(item, "ammo_rifle", "5.56mm Ammo", Category.AMMO, 0.015, 180)
 	return item
+
+
+static func _fill_weapon(
+	item: ItemData, id: String, title: String, cat: Category, weight: float, ammo_id: String,
+	auto: bool, interval: float, mag: int, dmg: float, pel: int, spread: float, max_r: float,
+	rel_t: float, kick: float, rec_v: float, rec_h: float, vm_scale: Vector3, vm_col: Color
+) -> void:
+	item.item_id = id
+	item.display_name = title
+	item.category = cat
+	item.unit_weight_kg = weight
+	item.ammo_type_id = ammo_id
+	item.is_automatic = auto
+	item.fire_interval = interval
+	item.mag_size = mag
+	item.damage = dmg
+	item.pellets = pel
+	item.spread_degrees = spread
+	item.max_range = max_r
+	item.reload_time = rel_t
+	item.crosshair_kick = kick
+	item.recoil_vertical_deg = rec_v
+	item.recoil_horizontal_deg = rec_h
+	item.viewmodel_scale = vm_scale
+	item.viewmodel_color = vm_col
+
+
+static func _fill_stack(item: ItemData, id: String, title: String, cat: Category, weight: float, max_s: int) -> void:
+	item.item_id = id
+	item.display_name = title
+	item.category = cat
+	item.unit_weight_kg = weight
+	item.stackable = true
+	item.max_stack = max_s
+
+
+static func _fill_consumable(
+	item: ItemData, id: String, title: String, weight: float, max_s: int,
+	heal: int, use_t: float, kind: String
+) -> void:
+	_fill_stack(item, id, title, Category.CONSUMABLE, weight, max_s)
+	item.heal_amount = heal
+	item.use_time_sec = use_t
+	item.consumable_kind = kind
+
+
+static func _fill_throwable(item: ItemData, id: String, title: String, weight: float, kind: String) -> void:
+	_fill_stack(item, id, title, Category.THROWABLE, weight, 6)
+	item.throwable_kind = kind
+
+
+static func _fill_armor(
+	item: ItemData, id: String, title: String, weight: float, slot: String, tier: int, dur: int
+) -> void:
+	item.item_id = id
+	item.display_name = title
+	item.category = Category.ARMOR
+	item.unit_weight_kg = weight
+	item.armor_slot = slot
+	item.gear_tier = tier
+	item.armor_amount = dur

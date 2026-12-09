@@ -32,6 +32,7 @@ var _strafe_dir: float = 1.0
 var _strafe_timer: float = 2.0
 var _bob_time: float = 0.0
 var _flash_timer: float = 0.0
+var _stun_timer: float = 0.0
 var _combat_active: bool = true
 var _is_dead: bool = false
 var _body_material: StandardMaterial3D = null
@@ -40,6 +41,7 @@ var _base_color: Color = Color(0.86, 0.2, 0.22, 1.0)
 
 ## Initializes physics defaults, archetype visuals, and unique hit-flash material.
 func _ready() -> void:
+	add_to_group(&"enemies")
 	var default_gravity: Variant = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 	_base_gravity = float(default_gravity)
 	_apply_archetype_setup()
@@ -92,9 +94,22 @@ func _process(delta: float) -> void:
 		_body_material.emission_enabled = false
 
 
+## Temporarily blinds and halts this enemy (triggered by Light Bomb / Flashbang).
+func apply_stun(duration: float) -> void:
+	if _is_dead or duration <= 0.0:
+		return
+	_stun_timer = maxf(_stun_timer, duration)
+	velocity = Vector3.ZERO
+	_trigger_hit_flash()
+
+
 ## Runs archetype-specific navigation, steering, and attack behaviors each physics tick.
 func _physics_process(delta: float) -> void:
 	if _is_dead or not _combat_active or _player == null or _player.is_dead():
+		velocity = Vector3.ZERO
+		return
+	if _stun_timer > 0.0:
+		_stun_timer = maxf(0.0, _stun_timer - delta)
 		velocity = Vector3.ZERO
 		return
 
@@ -218,8 +233,23 @@ func _fire_drone_projectile() -> void:
 	host.add_child(bolt)
 	bolt.global_position = muzzle_point.global_position
 	var aim_target: Vector3 = _player.global_position + Vector3(0.0, 1.15, 0.0)
+	if _is_obscured_by_smoke():
+		aim_target += Vector3(randf_range(-4.5, 4.5), randf_range(-1.2, 1.6), randf_range(-4.5, 4.5))
 	var shoot_dir: Vector3 = (aim_target - muzzle_point.global_position).normalized()
 	bolt.launch(shoot_dir, 20.0, _attack_damage, self)
+
+
+func _is_obscured_by_smoke() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(&"active_smoke_clouds"):
+		if not (node is ThrowableEffect):
+			continue
+		var smoke: ThrowableEffect = node as ThrowableEffect
+		var r: float = smoke.get_smoke_radius()
+		if global_position.distance_to(smoke.global_position) <= r:
+			return true
+		if _player != null and _player.global_position.distance_to(smoke.global_position) <= r:
+			return true
+	return false
 
 
 func _face_horizontal(target_pos: Vector3) -> void:

@@ -39,6 +39,7 @@ extends CanvasLayer
 @onready var death_overlay: ColorRect = $Root/DeathOverlay
 @onready var inventory_overlay: InventoryOverlay = $Root/InventoryOverlay
 @onready var minimap_widget: MinimapWidget = $Root/MinimapPanel
+@onready var tactical_shop: TacticalShopOverlay = $Root/TacticalShopOverlay
 
 var _base_crosshair_gap: float = 5.8
 var _current_crosshair_gap: float = 5.8
@@ -110,6 +111,8 @@ func bind_sources(
 			inventory_overlay.bind(player, player.inventory)
 		if minimap_widget != null:
 			minimap_widget.bind_player(player)
+		if tactical_shop != null:
+			tactical_shop.bind(player)
 
 	if weapon != null:
 		weapon.weapon_changed.connect(update_weapon)
@@ -234,6 +237,8 @@ func show_death_overlay() -> void:
 	death_overlay.visible = true
 	crosshair_root.visible = false
 	inventory_overlay.set_overlay_open(false)
+	if tactical_shop != null:
+		tactical_shop.set_shop_open(false)
 
 ## Hides the death overlay and restores the center crosshair.
 func hide_death_overlay() -> void:
@@ -261,6 +266,8 @@ func _connect_event_bus() -> void:
 		EventBus.damage_dealt.connect(on_damage_dealt)
 	if not EventBus.environment_preset_changed.is_connected(update_environment_preset):
 		EventBus.environment_preset_changed.connect(update_environment_preset)
+	if not EventBus.player_armor_changed.is_connected(update_armor):
+		EventBus.player_armor_changed.connect(update_armor)
 
 func _refresh_stance_labels() -> void:
 	stance_label.text = "%s [V]  |  %s [C]" % [_view_mode_name, _posture_name]

@@ -17,6 +17,8 @@ var _inventory: InventoryComponent = null
 ## Starts hidden until toggled open by the player.
 func _ready() -> void:
 	visible = false
+	if not EventBus.shop_overlay_toggled.is_connected(_on_shop_toggled):
+		EventBus.shop_overlay_toggled.connect(_on_shop_toggled)
 
 
 ## Toggles visibility on `toggle_inventory` (`Tab` / `I`) or closes on `ui_cancel` (`Esc`).
@@ -168,7 +170,17 @@ func _create_backpack_row(index: int, item: ItemData, qty: int) -> HBoxContainer
 
 func _on_use_pressed(index: int) -> void:
 	if _inventory != null and _player != null:
-		_inventory.use_backpack_item(index, _player)
+		var entries: Array[Dictionary] = _inventory.get_backpack_entries()
+		var started: bool = _inventory.use_backpack_item(index, _player)
+		if started and index >= 0 and index < entries.size():
+			var item: ItemData = entries[index]["item"] as ItemData
+			if item != null and item.category == ItemData.Category.CONSUMABLE:
+				set_overlay_open(false)
+
+
+func _on_shop_toggled(shop_open: bool) -> void:
+	if shop_open and visible:
+		set_overlay_open(false)
 
 
 func _on_detach_pressed(slot_type: AttachmentData.SlotType) -> void:

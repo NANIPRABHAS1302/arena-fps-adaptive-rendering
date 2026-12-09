@@ -22,6 +22,8 @@ signal hit_confirmed(is_target: bool)
 var _camera_rig: CameraRig = null
 var _owner_player: PlayerController = null
 var _inventory: InventoryComponent = null
+var _economy: TacticalEconomy = null
+var _throwables: ThrowableController = null
 var _ray_exclude: Array[RID] = []
 var _vfx: WeaponVFX = WeaponVFX.new()
 var _cooldown_timer: float = 0.0
@@ -81,7 +83,7 @@ func _process(delta: float) -> void:
 	_was_mouse_captured = is_captured
 	var active: ItemData = _get_active_weapon()
 	_update_ads_state(can_act, active)
-	if not can_act or _is_reloading or active == null:
+	if not can_act or _is_reloading or active == null or (_throwables != null and _throwables.is_armed()):
 		return
 	var triggered: bool = Input.is_action_pressed(&"fire") if active.is_automatic else Input.is_action_just_pressed(&"fire")
 	if triggered and _cooldown_timer <= 0.0:
@@ -186,9 +188,10 @@ func _compute_current_spread(active: ItemData, mods: Dictionary, is_ads: bool, i
 func _apply_firearm_recoil(active: ItemData, mods: Dictionary, is_ads: bool, is_crouching: bool) -> void:
 	if recoil_controller == null or _camera_rig == null:
 		return
+	var tier_rec: float = _economy.get_weapon_recoil_multiplier(_inventory.get_active_slot()) if (_economy != null and _inventory != null) else 1.0
 	var offsets: Vector2 = recoil_controller.apply_shot_recoil(
 		active.recoil_vertical_deg, active.recoil_horizontal_deg,
-		float(mods["vertical_recoil_multiplier"]), float(mods["horizontal_recoil_multiplier"]), is_ads, is_crouching
+		float(mods["vertical_recoil_multiplier"]) * tier_rec, float(mods["horizontal_recoil_multiplier"]) * tier_rec, is_ads, is_crouching
 	)
 	_camera_rig.set_recoil_offset(offsets.x, offsets.y)
 
@@ -248,7 +251,8 @@ func _fire_hitscan_rays(active: ItemData, spread_degrees: float) -> void:
 		var result: Dictionary = space_state.intersect_ray(query)
 		if result.is_empty():
 			continue
-		var hit_info: Dictionary = DamagePipeline.apply_weapon_hit(result["collider"], result["position"], active.damage)
+		var tier_dmg: float = _economy.get_weapon_damage_multiplier(_inventory.get_active_slot()) if (_economy != null and _inventory != null) else 1.0
+		var hit_info: Dictionary = DamagePipeline.apply_weapon_hit(result["collider"], result["position"], active.damage * tier_dmg)
 		var is_combat: bool = bool(hit_info["is_combat"])
 		_vfx.spawn_impact(get_tree(), result["position"], result["normal"], is_combat, 0.28 if is_combat else impact_lifetime)
 		earned_this_shot += int(hit_info["score"])
@@ -286,6 +290,8 @@ func _resolve_owner_nodes() -> void:
 				_owner_player = cursor as PlayerController
 				_owner_player.respawned.connect(reset_loadout)
 				_inventory = _owner_player.get_node_or_null("InventoryComponent") as InventoryComponent
+				_economy = _owner_player.get_node_or_null("TacticalEconomy") as TacticalEconomy
+				_throwables = _owner_player.get_node_or_null("ThrowableController") as ThrowableController
 				if _inventory != null:
 					_inventory.active_slot_changed.connect(_on_active_slot_changed)
 					_inventory.inventory_changed.connect(_on_inventory_changed)

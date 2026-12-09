@@ -556,3 +556,43 @@ quantity = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, -1.4)
 preset_id = "optic_scout_3x"
 quantity = 1
+
+[node name="PickupHelmetLv2" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0.45, 9.5)
+preset_id = "helmet_lv2"
+quantity = 1
+
+[node name="PickupVestLv3" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.45, 9.5)
+preset_id = "vest_lv3"
+quantity = 1
+
+[node name="PickupHelmetLv3" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0.45, 9.5)
+preset_id = "helmet_lv3"
+quantity = 1
+
+[node name="PickupFlashbang" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.45, 9.5)
+preset_id = "grenade_flash"
+quantity = 2
+
+[node name="PickupMolotov" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0.45, 7.5)
+preset_id = "grenade_molotov"
+quantity = 2
+
+[node name="PickupEnergyDrink" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0.45, 7.5)
+preset_id = "energy_drink"
+quantity = 2
+
+[node name="PickupCoolDrink" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 7.5)
+preset_id = "cool_drink"
+quantity = 2
+
+[node name="PickupFirstAid" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.05, 0)
+preset_id = "first_aid"
+quantity = 2

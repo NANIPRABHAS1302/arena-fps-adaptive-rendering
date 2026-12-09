@@ -46,6 +46,7 @@ var _wants_crouch: bool = false
 var _coyote_timer: float = 0.0
 var _current_height: float = 1.8
 var _current_eye_height: float = 1.6
+var _sprint_boost_multiplier: float = 1.0
 
 
 ## Binds the state machine to the owning CharacterBody3D, collider, eye rig, and headroom cast.
@@ -143,8 +144,13 @@ func get_target_speed(sprinting: bool) -> float:
 	if _posture == Posture.CROUCH:
 		return walk_speed * crouch_speed_multiplier
 	if sprinting:
-		return walk_speed * sprint_multiplier
+		return walk_speed * sprint_multiplier * _sprint_boost_multiplier
 	return walk_speed
+
+
+## Sets an external sprint speed boost multiplier (e.g., `1.2` from Energy Drink).
+func set_sprint_boost_multiplier(multiplier: float) -> void:
+	_sprint_boost_multiplier = clampf(multiplier, 0.5, 2.0)
 
 
 ## Returns the current orthogonal locomotion enum state.
