@@ -41,6 +41,7 @@ const WEAPON_VIEWMODEL_COLORS: Array[Color] = [
 @onready var muzzle_point: Marker3D = $MuzzlePoint
 
 var _camera: Camera3D = null
+var _owner_player: PlayerController = null
 var _ray_exclude: Array[RID] = []
 var _vfx: WeaponVFX = WeaponVFX.new()
 var _active_index: int = RIFLE_INDEX
@@ -61,6 +62,9 @@ func _ready() -> void:
 	var body: CollisionObject3D = _find_owner_collision_body()
 	if body != null:
 		_ray_exclude.append(body.get_rid())
+		if body is PlayerController:
+			_owner_player = body as PlayerController
+			_owner_player.respawned.connect(reset_loadout)
 
 	_mag_ammo.assign(WEAPON_MAG_SIZES)
 	_reserve_ammo.assign(WEAPON_INITIAL_RESERVES)
@@ -78,7 +82,7 @@ func _ready() -> void:
 
 ## Handles manual reload (`R`) and weapon switching inputs while the cursor is captured.
 func _unhandled_input(event: InputEvent) -> void:
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or _is_player_dead():
 		return
 	if event.is_action_pressed(&"weapon_1"):
 		switch_weapon(RIFLE_INDEX)
@@ -107,7 +111,7 @@ func _process(delta: float) -> void:
 	var is_captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var can_fire_this_frame: bool = is_captured and _was_mouse_captured
 	_was_mouse_captured = is_captured
-	if not can_fire_this_frame or _is_reloading:
+	if not can_fire_this_frame or _is_reloading or _is_player_dead():
 		return
 
 	var trigger_pressed: bool = (
@@ -181,6 +185,19 @@ func get_active_spread_degrees() -> float:
 	return WEAPON_SPREAD_DEGREES[_active_index]
 
 
+## Resets score, active weapon, magazines, and reserve ammo on player respawn.
+func reset_loadout() -> void:
+	_active_index = RIFLE_INDEX
+	_mag_ammo.assign(WEAPON_MAG_SIZES)
+	_reserve_ammo.assign(WEAPON_INITIAL_RESERVES)
+	_cooldown_timer = 0.0
+	_reload_timer = 0.0
+	_is_reloading = false
+	_total_score = 0
+	_apply_viewmodel_style()
+	emit_state()
+
+
 func _emit_ammo() -> void:
 	ammo_changed.emit(
 		_mag_ammo[_active_index],
@@ -236,11 +253,15 @@ func _fire_hitscan_rays() -> void:
 		var hit_pos: Vector3 = result["position"]
 		var hit_normal: Vector3 = result["normal"]
 		var collider: Object = result["collider"]
-		var is_target: bool = collider is PracticeTarget
-		var lifetime: float = 0.28 if is_target else impact_lifetime
-		_vfx.spawn_impact(get_tree(), hit_pos, hit_normal, is_target, lifetime)
+		var is_combat_hit: bool = collider is EnemyUnit or collider is PracticeTarget
+		var lifetime: float = 0.28 if is_combat_hit else impact_lifetime
+		_vfx.spawn_impact(get_tree(), hit_pos, hit_normal, is_combat_hit, lifetime)
 
-		if is_target:
+		if collider is EnemyUnit:
+			var enemy: EnemyUnit = collider as EnemyUnit
+			earned_this_shot += enemy.take_damage(damage_per_ray)
+			hit_any_target = true
+		elif collider is PracticeTarget:
 			var target: PracticeTarget = collider as PracticeTarget
 			earned_this_shot += target.apply_hit(damage_per_ray, hit_pos)
 			hit_any_target = true
@@ -257,6 +278,10 @@ func _apply_viewmodel_style() -> void:
 		weapon_mesh.scale = WEAPON_VIEWMODEL_SCALES[_active_index]
 	if _viewmodel_material != null:
 		_viewmodel_material.albedo_color = WEAPON_VIEWMODEL_COLORS[_active_index]
+
+
+func _is_player_dead() -> bool:
+	return _owner_player != null and _owner_player.is_dead()
 
 
 func _find_owner_collision_body() -> CollisionObject3D:

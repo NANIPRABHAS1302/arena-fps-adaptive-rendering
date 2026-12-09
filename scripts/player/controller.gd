@@ -4,6 +4,8 @@ extends CharacterBody3D
 ## WASD movement, sprint multiplier, jumping, and gravity.
 
 signal health_changed(current_health: int, max_health: int)
+signal died
+signal respawned
 
 @export_group("Vitals")
 @export var max_health: int = 100
@@ -32,10 +34,13 @@ var _current_yaw: float = 0.0
 var _current_pitch: float = 0.0
 var _is_sprinting: bool = false
 var _current_health: int = 100
+var _is_dead: bool = false
+var _spawn_transform: Transform3D = Transform3D.IDENTITY
 
 
-## Initializes gravity, health, initial camera orientation, and captures the mouse cursor.
+## Initializes gravity, health, spawn transform, camera orientation, and mouse capture.
 func _ready() -> void:
+	_spawn_transform = global_transform
 	_current_health = max_health
 	var default_gravity: Variant = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 	_base_gravity = float(default_gravity)
@@ -47,8 +52,13 @@ func _ready() -> void:
 	set_mouse_captured(true)
 
 
-## Handles mouse look motion and cursor capture/release toggling.
+## Handles mouse look motion, cursor capture toggling, and death-screen restart input.
 func _unhandled_input(event: InputEvent) -> void:
+	if _is_dead:
+		if _is_restart_event(event):
+			respawn()
+		return
+
 	if event.is_action_pressed(&"ui_cancel"):
 		set_mouse_captured(false)
 		return
@@ -67,6 +77,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Smoothly interpolates yaw and pitch each render frame for responsive mouse look.
 func _process(delta: float) -> void:
+	if _is_dead:
+		return
 	var blend: float = 1.0 - exp(-mouse_smooth_speed * delta)
 	_current_yaw = lerpf(_current_yaw, _target_yaw, blend)
 	_current_pitch = lerpf(_current_pitch, _target_pitch, blend)
@@ -76,6 +88,9 @@ func _process(delta: float) -> void:
 
 ## Applies gravity, jumping, sprinting, and horizontal movement each physics tick.
 func _physics_process(delta: float) -> void:
+	if _is_dead:
+		velocity = Vector3.ZERO
+		return
 	if not is_on_floor():
 		velocity.y -= _base_gravity * gravity_multiplier * delta
 	elif Input.is_action_just_pressed(&"jump"):
@@ -128,6 +143,51 @@ func get_health() -> int:
 ## Returns the player's maximum health points.
 func get_max_health() -> int:
 	return max_health
+
+
+## Returns true while the player is in the defeated state awaiting respawn.
+func is_dead() -> bool:
+	return _is_dead
+
+
+## Applies damage to the player, triggering the defeated state when health reaches 0.
+func take_damage(amount: int) -> void:
+	if _is_dead or amount <= 0:
+		return
+	_current_health = maxi(0, _current_health - amount)
+	health_changed.emit(_current_health, max_health)
+	if _current_health <= 0:
+		_is_dead = true
+		velocity = Vector3.ZERO
+		set_mouse_captured(false)
+		died.emit()
+
+
+## Restores player health, spawn position, camera orientation, and active combat state.
+func respawn() -> void:
+	global_transform = _spawn_transform
+	velocity = Vector3.ZERO
+	_target_yaw = rotation.y
+	_current_yaw = rotation.y
+	_target_pitch = 0.0
+	_current_pitch = 0.0
+	eye_pivot.rotation.x = 0.0
+	_current_health = max_health
+	_is_dead = false
+	health_changed.emit(_current_health, max_health)
+	set_mouse_captured(true)
+	respawned.emit()
+
+
+func _is_restart_event(event: InputEvent) -> bool:
+	if event.is_action_pressed(&"jump") or event.is_action_pressed(&"ui_accept"):
+		return true
+	if event is InputEventKey:
+		var key_event: InputEventKey = event as InputEventKey
+		if key_event.pressed and not key_event.echo:
+			var code: Key = key_event.physical_keycode
+			return code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_SPACE
+	return false
 
 
 func _accumulate_look_delta(relative_motion: Vector2) -> void:

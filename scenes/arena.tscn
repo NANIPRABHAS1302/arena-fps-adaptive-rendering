@@ -1,38 +1,189 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://scripts/arena/practice_target.gd" id="1_target"]
+[ext_resource type="Script" path="res://scripts/arena/nav_baker.gd" id="2_nav_baker"]
+[ext_resource type="Texture2D" path="res://assets/hdris/industrial_sunset_puresky_2k.hdr" id="3_hdri_clear"]
+[ext_resource type="Texture2D" path="res://assets/materials/Concrete047A/Concrete047A_1K-JPG_Color.jpg" id="4_concrete_color"]
+[ext_resource type="Texture2D" path="res://assets/materials/Concrete047A/Concrete047A_1K-JPG_NormalGL.jpg" id="5_concrete_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/Concrete047A/Concrete047A_1K-JPG_Roughness.jpg" id="6_concrete_rough"]
+[ext_resource type="Texture2D" path="res://assets/materials/Concrete047A/Concrete047A_1K-JPG_AmbientOcclusion.jpg" id="7_concrete_ao"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
-sky_top_color = Color(0.18, 0.28, 0.44, 1)
-sky_horizon_color = Color(0.58, 0.64, 0.72, 1)
-ground_bottom_color = Color(0.14, 0.15, 0.17, 1)
-ground_horizon_color = Color(0.42, 0.45, 0.5, 1)
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_sky"]
+panorama = ExtResource("3_hdri_clear")
 
 [sub_resource type="Sky" id="Sky_main"]
-sky_material = SubResource("ProceduralSkyMaterial_sky")
+sky_material = SubResource("PanoramaSkyMaterial_sky")
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 2
 sky = SubResource("Sky_main")
 ambient_light_source = 3
-ambient_light_energy = 0.5
+ambient_light_energy = 0.6
 tonemap_mode = 2
 
+[sub_resource type="NavigationMesh" id="NavigationMesh_arena"]
+geometry_parsed_geometry_type = 2
+agent_height = 1.9
+agent_radius = 0.6
+agent_max_climb = 0.4
+agent_max_slope = 45.0
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
-albedo_color = Color(0.28, 0.3, 0.33, 1)
-roughness = 0.86
+albedo_color = Color(0.56, 0.59, 0.64, 1)
+albedo_texture = ExtResource("4_concrete_color")
+roughness_texture = ExtResource("6_concrete_rough")
+normal_enabled = true
+normal_scale = 0.85
+normal_texture = ExtResource("5_concrete_normal")
+ao_enabled = true
+ao_texture = ExtResource("7_concrete_ao")
+uv1_scale = Vector3(0.22, 0.22, 0.22)
+uv1_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
-albedo_color = Color(0.46, 0.48, 0.52, 1)
-roughness = 0.88
+albedo_color = Color(0.72, 0.75, 0.79, 1)
+albedo_texture = ExtResource("4_concrete_color")
+roughness_texture = ExtResource("6_concrete_rough")
+normal_enabled = true
+normal_scale = 0.9
+normal_texture = ExtResource("5_concrete_normal")
+ao_enabled = true
+ao_texture = ExtResource("7_concrete_ao")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cover"]
-albedo_color = Color(0.6, 0.57, 0.52, 1)
-roughness = 0.8
+albedo_color = Color(0.78, 0.75, 0.7, 1)
+albedo_texture = ExtResource("4_concrete_color")
+roughness_texture = ExtResource("6_concrete_rough")
+normal_enabled = true
+normal_scale = 0.95
+normal_texture = ExtResource("5_concrete_normal")
+ao_enabled = true
+ao_texture = ExtResource("7_concrete_ao")
+uv1_scale = Vector3(0.35, 0.35, 0.35)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_steel"]
+albedo_color = Color(0.2, 0.23, 0.28, 1)
+metallic = 0.78
+roughness = 0.36
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ramp"]
-albedo_color = Color(0.38, 0.45, 0.52, 1)
-roughness = 0.82
+albedo_color = Color(0.3, 0.36, 0.44, 1)
+metallic = 0.55
+roughness = 0.48
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_accent_cyan"]
+albedo_color = Color(0.2, 0.88, 1, 1)
+emission_enabled = true
+emission = Color(0.18, 0.85, 1, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_accent_amber"]
+albedo_color = Color(1, 0.68, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.62, 0.14, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+material = SubResource("StandardMaterial3D_floor")
+size = Vector3(40, 1, 40)
+add_uv2 = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_ns"]
+material = SubResource("StandardMaterial3D_wall")
+size = Vector3(40, 6, 1)
+add_uv2 = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ns"]
+size = Vector3(40, 6, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_ew"]
+material = SubResource("StandardMaterial3D_wall")
+size = Vector3(1, 6, 42)
+add_uv2 = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ew"]
+size = Vector3(1, 6, 42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_buttress"]
+material = SubResource("StandardMaterial3D_steel")
+size = Vector3(1.2, 6.2, 1)
+add_uv2 = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_light_strip"]
+material = SubResource("StandardMaterial3D_accent_cyan")
+size = Vector3(16, 0.22, 0.16)
+add_uv2 = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_platform"]
+material = SubResource("StandardMaterial3D_cover")
+size = Vector3(6, 1.6, 6)
+add_uv2 = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_platform"]
+size = Vector3(6, 1.6, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_platform_trim"]
+material = SubResource("StandardMaterial3D_steel")
+size = Vector3(6.2, 0.18, 6.2)
+add_uv2 = true
+
+[sub_resource type="PrismMesh" id="PrismMesh_ramp_east"]
+material = SubResource("StandardMaterial3D_ramp")
+left_to_right = 0.0
+size = Vector3(4, 1.6, 3)
+add_uv2 = true
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ramp_east"]
+points = PackedVector3Array(-2, -0.8, -1.5, -2, -0.8, 1.5, 2, -0.8, -1.5, 2, -0.8, 1.5, -2, 0.8, -1.5, -2, 0.8, 1.5)
+
+[sub_resource type="PrismMesh" id="PrismMesh_ramp_west"]
+material = SubResource("StandardMaterial3D_ramp")
+left_to_right = 1.0
+size = Vector3(4, 1.6, 3)
+add_uv2 = true
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ramp_west"]
+points = PackedVector3Array(-2, -0.8, -1.5, -2, -0.8, 1.5, 2, -0.8, -1.5, 2, -0.8, 1.5, 2, 0.8, -1.5, 2, 0.8, 1.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cover_wall"]
+material = SubResource("StandardMaterial3D_cover")
+size = Vector3(4.5, 2.2, 1.4)
+add_uv2 = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cover_wall"]
+size = Vector3(4.5, 2.2, 1.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cover_cap"]
+material = SubResource("StandardMaterial3D_steel")
+size = Vector3(4.7, 0.2, 1.6)
+add_uv2 = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar"]
+material = SubResource("StandardMaterial3D_cover")
+size = Vector3(2.4, 4, 2.4)
+add_uv2 = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pillar"]
+size = Vector3(2.4, 4, 2.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar_band"]
+material = SubResource("StandardMaterial3D_accent_amber")
+size = Vector3(2.52, 0.2, 2.52)
+add_uv2 = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_prop_crate"]
+material = SubResource("StandardMaterial3D_steel")
+size = Vector3(2, 1.5, 2)
+add_uv2 = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_prop_crate"]
+size = Vector3(2, 1.5, 2)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_target"]
 top_radius = 0.45
@@ -51,12 +202,6 @@ size = Vector3(1.2, 2, 0.4)
 [sub_resource type="BoxShape3D" id="BoxShape3D_target_wide"]
 size = Vector3(1.2, 2, 0.4)
 
-[sub_resource type="BoxMesh" id="BoxMesh_target_far"]
-size = Vector3(1.6, 2.2, 0.4)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_target_far"]
-size = Vector3(1.6, 2.2, 0.4)
-
 [node name="Arena" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -64,125 +209,297 @@ environment = SubResource("Environment_main")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.819152, -0.439385, 0.368688, 0, 0.642788, 0.766044, -0.573576, -0.627507, 0.526541, 0, 14, 0)
-light_energy = 1.15
+light_color = Color(1, 0.95, 0.88, 1)
+light_energy = 1.25
+light_bake_mode = 1
 shadow_enabled = true
 
-[node name="Floor" type="CSGBox3D" parent="."]
+[node name="CenterAccentLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.2, 0)
+light_color = Color(0.75, 0.9, 1, 1)
+light_energy = 0.85
+light_bake_mode = 2
+shadow_enabled = false
+omni_range = 16.0
+
+[node name="LightmapGI" type="LightmapGI" parent="."]
+quality = 1
+bounces = 3
+directional = true
+environment_mode = 1
+
+[node name="NavRegion" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_arena")
+script = ExtResource("2_nav_baker")
+
+[node name="Floor" type="StaticBody3D" parent="NavRegion"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-use_collision = true
-size = Vector3(40, 1, 40)
-material = SubResource("StandardMaterial3D_floor")
 
-[node name="Walls" type="Node3D" parent="."]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/Floor"]
+mesh = SubResource("BoxMesh_floor")
 
-[node name="WallNorth" type="CSGBox3D" parent="Walls"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/Floor"]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="Walls" type="Node3D" parent="NavRegion"]
+
+[node name="WallNorth" type="StaticBody3D" parent="NavRegion/Walls"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -20.5)
-use_collision = true
-size = Vector3(40, 6, 1)
-material = SubResource("StandardMaterial3D_wall")
 
-[node name="WallSouth" type="CSGBox3D" parent="Walls"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/Walls/WallNorth"]
+mesh = SubResource("BoxMesh_wall_ns")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/Walls/WallNorth"]
+shape = SubResource("BoxShape3D_wall_ns")
+
+[node name="LightStripNorth" type="MeshInstance3D" parent="NavRegion/Walls/WallNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0.56)
+mesh = SubResource("BoxMesh_light_strip")
+
+[node name="WallSouth" type="StaticBody3D" parent="NavRegion/Walls"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 20.5)
-use_collision = true
-size = Vector3(40, 6, 1)
-material = SubResource("StandardMaterial3D_wall")
 
-[node name="WallEast" type="CSGBox3D" parent="Walls"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/Walls/WallSouth"]
+mesh = SubResource("BoxMesh_wall_ns")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/Walls/WallSouth"]
+shape = SubResource("BoxShape3D_wall_ns")
+
+[node name="LightStripSouth" type="MeshInstance3D" parent="NavRegion/Walls/WallSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -0.56)
+mesh = SubResource("BoxMesh_light_strip")
+
+[node name="WallEast" type="StaticBody3D" parent="NavRegion/Walls"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 3, 0)
-use_collision = true
-size = Vector3(1, 6, 42)
-material = SubResource("StandardMaterial3D_wall")
 
-[node name="WallWest" type="CSGBox3D" parent="Walls"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/Walls/WallEast"]
+mesh = SubResource("BoxMesh_wall_ew")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/Walls/WallEast"]
+shape = SubResource("BoxShape3D_wall_ew")
+
+[node name="LightStripEast" type="MeshInstance3D" parent="NavRegion/Walls/WallEast"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.56, 2.2, 0)
+mesh = SubResource("BoxMesh_light_strip")
+
+[node name="WallWest" type="StaticBody3D" parent="NavRegion/Walls"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 3, 0)
-use_collision = true
-size = Vector3(1, 6, 42)
-material = SubResource("StandardMaterial3D_wall")
 
-[node name="CoverAndRamps" type="Node3D" parent="."]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/Walls/WallWest"]
+mesh = SubResource("BoxMesh_wall_ew")
 
-[node name="CenterPlatform" type="CSGBox3D" parent="CoverAndRamps"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/Walls/WallWest"]
+shape = SubResource("BoxShape3D_wall_ew")
+
+[node name="LightStripWest" type="MeshInstance3D" parent="NavRegion/Walls/WallWest"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.56, 2.2, 0)
+mesh = SubResource("BoxMesh_light_strip")
+
+[node name="WallButtresses" type="Node3D" parent="NavRegion/Walls"]
+
+[node name="ButtressN1" type="MeshInstance3D" parent="NavRegion/Walls/WallButtresses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 3.1, -19.8)
+mesh = SubResource("BoxMesh_buttress")
+
+[node name="ButtressN2" type="MeshInstance3D" parent="NavRegion/Walls/WallButtresses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.1, -19.8)
+mesh = SubResource("BoxMesh_buttress")
+
+[node name="ButtressS1" type="MeshInstance3D" parent="NavRegion/Walls/WallButtresses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 3.1, 19.8)
+mesh = SubResource("BoxMesh_buttress")
+
+[node name="ButtressS2" type="MeshInstance3D" parent="NavRegion/Walls/WallButtresses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.1, 19.8)
+mesh = SubResource("BoxMesh_buttress")
+
+[node name="ButtressE1" type="MeshInstance3D" parent="NavRegion/Walls/WallButtresses"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.8, 3.1, -10)
+mesh = SubResource("BoxMesh_buttress")
+
+[node name="ButtressE2" type="MeshInstance3D" parent="NavRegion/Walls/WallButtresses"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 19.8, 3.1, 10)
+mesh = SubResource("BoxMesh_buttress")
+
+[node name="ButtressW1" type="MeshInstance3D" parent="NavRegion/Walls/WallButtresses"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -19.8, 3.1, -10)
+mesh = SubResource("BoxMesh_buttress")
+
+[node name="ButtressW2" type="MeshInstance3D" parent="NavRegion/Walls/WallButtresses"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -19.8, 3.1, 10)
+mesh = SubResource("BoxMesh_buttress")
+
+[node name="CoverAndRamps" type="Node3D" parent="NavRegion"]
+
+[node name="CenterPlatform" type="StaticBody3D" parent="NavRegion/CoverAndRamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-use_collision = true
-size = Vector3(6, 1.6, 6)
-material = SubResource("StandardMaterial3D_cover")
 
-[node name="RampEast" type="CSGPolygon3D" parent="CoverAndRamps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 1.5)
-use_collision = true
-polygon = PackedVector2Array(0, 0, 0, 1.6, 4, 0)
-depth = 3.0
-material = SubResource("StandardMaterial3D_ramp")
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CenterPlatform"]
+mesh = SubResource("BoxMesh_platform")
 
-[node name="RampWest" type="CSGPolygon3D" parent="CoverAndRamps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 1.5)
-use_collision = true
-polygon = PackedVector2Array(0, 0, 4, 0, 4, 1.6)
-depth = 3.0
-material = SubResource("StandardMaterial3D_ramp")
+[node name="Trim" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CenterPlatform"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+mesh = SubResource("BoxMesh_platform_trim")
 
-[node name="CoverWallNW" type="CSGBox3D" parent="CoverAndRamps"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/CoverAndRamps/CenterPlatform"]
+shape = SubResource("BoxShape3D_platform")
+
+[node name="RampEast" type="StaticBody3D" parent="NavRegion/CoverAndRamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.8, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/RampEast"]
+mesh = SubResource("PrismMesh_ramp_east")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/CoverAndRamps/RampEast"]
+shape = SubResource("ConvexPolygonShape3D_ramp_east")
+
+[node name="RampWest" type="StaticBody3D" parent="NavRegion/CoverAndRamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.8, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/RampWest"]
+mesh = SubResource("PrismMesh_ramp_west")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/CoverAndRamps/RampWest"]
+shape = SubResource("ConvexPolygonShape3D_ramp_west")
+
+[node name="CoverWallNW" type="StaticBody3D" parent="NavRegion/CoverAndRamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1.1, -8)
-use_collision = true
-size = Vector3(4.5, 2.2, 1.4)
-material = SubResource("StandardMaterial3D_cover")
 
-[node name="CoverWallNE" type="CSGBox3D" parent="CoverAndRamps"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CoverWallNW"]
+mesh = SubResource("BoxMesh_cover_wall")
+
+[node name="Cap" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CoverWallNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+mesh = SubResource("BoxMesh_cover_cap")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/CoverAndRamps/CoverWallNW"]
+shape = SubResource("BoxShape3D_cover_wall")
+
+[node name="CoverWallNE" type="StaticBody3D" parent="NavRegion/CoverAndRamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1.1, -8)
-use_collision = true
-size = Vector3(4.5, 2.2, 1.4)
-material = SubResource("StandardMaterial3D_cover")
 
-[node name="CoverPillarSW" type="CSGBox3D" parent="CoverAndRamps"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CoverWallNE"]
+mesh = SubResource("BoxMesh_cover_wall")
+
+[node name="Cap" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CoverWallNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+mesh = SubResource("BoxMesh_cover_cap")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/CoverAndRamps/CoverWallNE"]
+shape = SubResource("BoxShape3D_cover_wall")
+
+[node name="CoverPillarSW" type="StaticBody3D" parent="NavRegion/CoverAndRamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2, 7)
-use_collision = true
-size = Vector3(2.4, 4, 2.4)
-material = SubResource("StandardMaterial3D_cover")
 
-[node name="CoverPillarSE" type="CSGBox3D" parent="CoverAndRamps"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CoverPillarSW"]
+mesh = SubResource("BoxMesh_pillar")
+
+[node name="Band" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CoverPillarSW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("BoxMesh_pillar_band")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/CoverAndRamps/CoverPillarSW"]
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="CoverPillarSE" type="StaticBody3D" parent="NavRegion/CoverAndRamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2, 7)
-use_collision = true
-size = Vector3(2.4, 4, 2.4)
-material = SubResource("StandardMaterial3D_cover")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CoverPillarSE"]
+mesh = SubResource("BoxMesh_pillar")
+
+[node name="Band" type="MeshInstance3D" parent="NavRegion/CoverAndRamps/CoverPillarSE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("BoxMesh_pillar_band")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/CoverAndRamps/CoverPillarSE"]
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="PerimeterProps" type="Node3D" parent="NavRegion"]
+
+[node name="PropCrateSW" type="StaticBody3D" parent="NavRegion/PerimeterProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.8, 0.75, 17.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/PerimeterProps/PropCrateSW"]
+mesh = SubResource("BoxMesh_prop_crate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/PerimeterProps/PropCrateSW"]
+shape = SubResource("BoxShape3D_prop_crate")
+
+[node name="PropCrateSE" type="StaticBody3D" parent="NavRegion/PerimeterProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.8, 0.75, 17.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/PerimeterProps/PropCrateSE"]
+mesh = SubResource("BoxMesh_prop_crate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/PerimeterProps/PropCrateSE"]
+shape = SubResource("BoxShape3D_prop_crate")
+
+[node name="PropCrateNW" type="StaticBody3D" parent="NavRegion/PerimeterProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0.75, -18)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/PerimeterProps/PropCrateNW"]
+mesh = SubResource("BoxMesh_prop_crate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/PerimeterProps/PropCrateNW"]
+shape = SubResource("BoxShape3D_prop_crate")
+
+[node name="PropCrateNE" type="StaticBody3D" parent="NavRegion/PerimeterProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.75, -18)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavRegion/PerimeterProps/PropCrateNE"]
+mesh = SubResource("BoxMesh_prop_crate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavRegion/PerimeterProps/PropCrateNE"]
+shape = SubResource("BoxShape3D_prop_crate")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="SpawnNW" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 0.1, -15)
+
+[node name="SpawnNorthWestMid" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 0.1, -14.5)
+
+[node name="SpawnNorthEastMid" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0.1, -14.5)
+
+[node name="SpawnNE" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0.1, -15)
+
+[node name="SpawnWest" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 0.1, -1.5)
+
+[node name="SpawnEast" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0.1, -1.5)
 
 [node name="PracticeTargets" type="Node3D" parent="."]
 
-[node name="TargetCenter" type="StaticBody3D" parent="PracticeTargets"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+[node name="TargetNorthWest" type="StaticBody3D" parent="PracticeTargets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 1, -18.5)
 script = ExtResource("1_target")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="PracticeTargets/TargetCenter"]
-mesh = SubResource("CylinderMesh_target")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PracticeTargets/TargetCenter"]
-shape = SubResource("CylinderShape3D_target")
-
-[node name="TargetWestLane" type="StaticBody3D" parent="PracticeTargets"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 1, -2)
-script = ExtResource("1_target")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="PracticeTargets/TargetWestLane"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PracticeTargets/TargetNorthWest"]
 mesh = SubResource("BoxMesh_target_wide")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PracticeTargets/TargetWestLane"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PracticeTargets/TargetNorthWest"]
 shape = SubResource("BoxShape3D_target_wide")
 
-[node name="TargetEastLane" type="StaticBody3D" parent="PracticeTargets"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.9, -2)
+[node name="TargetNorthCenter" type="StaticBody3D" parent="PracticeTargets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -18.5)
 script = ExtResource("1_target")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="PracticeTargets/TargetEastLane"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PracticeTargets/TargetNorthCenter"]
 mesh = SubResource("CylinderMesh_target")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PracticeTargets/TargetEastLane"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PracticeTargets/TargetNorthCenter"]
 shape = SubResource("CylinderShape3D_target")
 
-[node name="TargetFarNorth" type="StaticBody3D" parent="PracticeTargets"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -15)
+[node name="TargetNorthEast" type="StaticBody3D" parent="PracticeTargets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1, -18.5)
 script = ExtResource("1_target")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="PracticeTargets/TargetFarNorth"]
-mesh = SubResource("BoxMesh_target_far")
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PracticeTargets/TargetNorthEast"]
+mesh = SubResource("BoxMesh_target_wide")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PracticeTargets/TargetFarNorth"]
-shape = SubResource("BoxShape3D_target_far")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PracticeTargets/TargetNorthEast"]
+shape = SubResource("BoxShape3D_target_wide")

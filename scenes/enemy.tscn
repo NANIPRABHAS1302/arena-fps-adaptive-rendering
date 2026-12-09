@@ -1,0 +1,100 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy/enemy.gd" id="1_enemy"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_enemy"]
+radius = 0.45
+height = 1.7
+
+[sub_resource type="BoxMesh" id="BoxMesh_rusher_torso"]
+size = Vector3(0.76, 1.05, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rusher_shoulder"]
+size = Vector3(0.26, 0.34, 0.54)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rusher_head"]
+size = Vector3(0.46, 0.34, 0.46)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_visor_hot"]
+albedo_color = Color(1, 0.85, 0.25, 1)
+emission_enabled = true
+emission = Color(1, 0.72, 0.15, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_rusher_visor"]
+material = SubResource("StandardMaterial3D_visor_hot")
+size = Vector3(0.38, 0.1, 0.08)
+
+[sub_resource type="SphereMesh" id="SphereMesh_drone_core"]
+radius = 0.42
+height = 0.84
+radial_segments = 12
+rings = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_drone_wing"]
+size = Vector3(0.18, 0.14, 0.78)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_drone_eye"]
+albedo_color = Color(0.25, 0.96, 1, 1)
+emission_enabled = true
+emission = Color(0.2, 0.94, 1, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_drone_eye"]
+material = SubResource("StandardMaterial3D_drone_eye")
+size = Vector3(0.28, 0.14, 0.1)
+
+[node name="Enemy" type="CharacterBody3D"]
+script = ExtResource("1_enemy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("CapsuleShape3D_enemy")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.6
+target_desired_distance = 1.6
+
+[node name="RusherVisual" type="Node3D" parent="."]
+
+[node name="Torso" type="MeshInstance3D" parent="RusherVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+mesh = SubResource("BoxMesh_rusher_torso")
+
+[node name="ShoulderLeft" type="MeshInstance3D" parent="RusherVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.05, 0)
+mesh = SubResource("BoxMesh_rusher_shoulder")
+
+[node name="ShoulderRight" type="MeshInstance3D" parent="RusherVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.05, 0)
+mesh = SubResource("BoxMesh_rusher_shoulder")
+
+[node name="Head" type="MeshInstance3D" parent="RusherVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, -0.06)
+mesh = SubResource("BoxMesh_rusher_head")
+
+[node name="VisorGlow" type="MeshInstance3D" parent="RusherVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.44, -0.3)
+mesh = SubResource("BoxMesh_rusher_visor")
+
+[node name="DroneVisual" type="Node3D" parent="."]
+visible = false
+
+[node name="Core" type="MeshInstance3D" parent="DroneVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("SphereMesh_drone_core")
+
+[node name="LeftWing" type="MeshInstance3D" parent="DroneVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.92, 0)
+mesh = SubResource("BoxMesh_drone_wing")
+
+[node name="RightWing" type="MeshInstance3D" parent="DroneVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0.92, 0)
+mesh = SubResource("BoxMesh_drone_wing")
+
+[node name="OpticGlow" type="MeshInstance3D" parent="DroneVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -0.43)
+mesh = SubResource("BoxMesh_drone_eye")
+
+[node name="MuzzlePoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -0.64)

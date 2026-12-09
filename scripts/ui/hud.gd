@@ -1,16 +1,23 @@
 class_name GameHUD
 extends CanvasLayer
-## First-person HUD displaying a dynamic center crosshair, player health,
-## active weapon & ammo readout, score, and an F3-toggled live telemetry overlay.
+## First-person HUD displaying a dynamic center crosshair, player health, wave & alive
+## enemy counts, active weapon/ammo, score, death overlay, and F3 telemetry panel.
 
 @export var player_path: NodePath
 @export var weapon_path: NodePath
+@export var spawner_path: NodePath
+@export var environment_manager_path: NodePath
 @export var crosshair_recovery_speed: float = 14.0
 @export var hit_marker_duration: float = 0.12
 
 @onready var telemetry_panel: PanelContainer = $Root/TelemetryPanel
 @onready var fps_label: Label = $Root/TelemetryPanel/Margin/VBox/FpsLabel
 @onready var frame_time_label: Label = $Root/TelemetryPanel/Margin/VBox/FrameTimeLabel
+@onready var telemetry_enemies_label: Label = $Root/TelemetryPanel/Margin/VBox/EnemiesLabel
+@onready var telemetry_env_label: Label = $Root/TelemetryPanel/Margin/VBox/EnvLabel
+
+@onready var wave_label: Label = $Root/WavePanel/Margin/HBox/WaveLabel
+@onready var alive_label: Label = $Root/WavePanel/Margin/HBox/AliveLabel
 
 @onready var health_label: Label = $Root/StatsPanel/Margin/VBox/HealthLabel
 @onready var health_bar: ProgressBar = $Root/StatsPanel/Margin/VBox/HealthBar
@@ -19,23 +26,33 @@ extends CanvasLayer
 @onready var weapon_name_label: Label = $Root/WeaponPanel/Margin/VBox/WeaponNameLabel
 @onready var ammo_label: Label = $Root/WeaponPanel/Margin/VBox/AmmoLabel
 
+@onready var crosshair_root: Control = $Root/Crosshair
 @onready var crosshair_center: ColorRect = $Root/Crosshair/CenterDot
 @onready var crosshair_top: ColorRect = $Root/Crosshair/TopBar
 @onready var crosshair_bottom: ColorRect = $Root/Crosshair/BottomBar
 @onready var crosshair_left: ColorRect = $Root/Crosshair/LeftBar
 @onready var crosshair_right: ColorRect = $Root/Crosshair/RightBar
 
-var _base_crosshair_gap: float = 6.0
-var _current_crosshair_gap: float = 6.0
+@onready var death_overlay: ColorRect = $Root/DeathOverlay
+
+var _base_crosshair_gap: float = 5.8
+var _current_crosshair_gap: float = 5.8
 var _hit_marker_timer: float = 0.0
+var _alive_enemies: int = 0
+var _max_enemies: int = EnemySpawner.MAX_ACTIVE_ENEMIES
+var _env_preset: String = EnvironmentManager.PRESET_CLEAR
 
 
-## Binds to the configured player and weapon nodes and initializes crosshair geometry.
+## Binds to player, weapon, enemy spawner, and environment manager nodes.
 func _ready() -> void:
+	if death_overlay != null:
+		death_overlay.visible = false
 	_update_crosshair_geometry()
 	var player_node: PlayerController = get_node_or_null(player_path) as PlayerController
 	var weapon_node: WeaponSystem = get_node_or_null(weapon_path) as WeaponSystem
-	bind_sources(player_node, weapon_node)
+	var spawner_node: EnemySpawner = get_node_or_null(spawner_path) as EnemySpawner
+	var env_node: EnvironmentManager = get_node_or_null(environment_manager_path) as EnvironmentManager
+	bind_sources(player_node, weapon_node, spawner_node, env_node)
 
 
 ## Toggles the top-left live telemetry overlay when `toggle_hud` (F3) is pressed.
@@ -44,13 +61,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_telemetry()
 
 
-## Updates live FPS, frame time in ms, and dynamic crosshair recovery each frame.
+## Updates live FPS, frame time in ms, enemy telemetry, and crosshair recovery each frame.
 func _process(delta: float) -> void:
 	if telemetry_panel != null and telemetry_panel.visible:
 		var fps: int = Engine.get_frames_per_second()
 		var frame_ms: float = delta * 1000.0
 		fps_label.text = "FPS: %d" % fps
 		frame_time_label.text = "Frame: %.2f ms" % frame_ms
+		if telemetry_enemies_label != null:
+			telemetry_enemies_label.text = "Enemies: %d / %d" % [_alive_enemies, _max_enemies]
+		if telemetry_env_label != null:
+			telemetry_env_label.text = "Env: %s [F4]" % _env_preset
 
 	var recover: float = clampf(crosshair_recovery_speed * delta, 0.0, 1.0)
 	_current_crosshair_gap = lerpf(_current_crosshair_gap, _base_crosshair_gap, recover)
@@ -63,11 +84,20 @@ func _process(delta: float) -> void:
 	_update_crosshair_geometry()
 
 
-## Connects HUD signals to the player controller and weapon system.
-func bind_sources(player: PlayerController, weapon: WeaponSystem) -> void:
+## Connects HUD signals to player, weapon, wave spawner, and environment manager.
+func bind_sources(
+	player: PlayerController,
+	weapon: WeaponSystem,
+	spawner: EnemySpawner = null,
+	env_manager: EnvironmentManager = null
+) -> void:
 	if player != null:
 		if not player.health_changed.is_connected(update_health):
 			player.health_changed.connect(update_health)
+		if not player.died.is_connected(show_death_overlay):
+			player.died.connect(show_death_overlay)
+		if not player.respawned.is_connected(hide_death_overlay):
+			player.respawned.connect(hide_death_overlay)
 		update_health(player.get_health(), player.get_max_health())
 
 	if weapon != null:
@@ -85,6 +115,19 @@ func bind_sources(player: PlayerController, weapon: WeaponSystem) -> void:
 		_current_crosshair_gap = _base_crosshair_gap
 		weapon.emit_state()
 
+	if spawner != null:
+		if not spawner.wave_changed.is_connected(update_wave):
+			spawner.wave_changed.connect(update_wave)
+		if not spawner.alive_count_changed.is_connected(update_alive_enemies):
+			spawner.alive_count_changed.connect(update_alive_enemies)
+		update_wave(spawner.get_current_wave())
+		update_alive_enemies(spawner.get_alive_count(), EnemySpawner.MAX_ACTIVE_ENEMIES)
+
+	if env_manager != null:
+		if not env_manager.preset_changed.is_connected(update_environment_preset):
+			env_manager.preset_changed.connect(update_environment_preset)
+		update_environment_preset(env_manager.get_current_preset())
+
 
 ## Updates the displayed health readout and progress bar.
 func update_health(current_health: int, maximum_health: int) -> void:
@@ -93,6 +136,29 @@ func update_health(current_health: int, maximum_health: int) -> void:
 	if health_bar != null:
 		health_bar.max_value = float(maximum_health)
 		health_bar.value = float(current_health)
+
+
+## Updates the active wave indicator on the top-center HUD panel.
+func update_wave(wave_number: int) -> void:
+	if wave_label != null:
+		wave_label.text = "WAVE %d" % wave_number
+
+
+## Updates the active enemy count on both the main HUD and the F3 telemetry overlay.
+func update_alive_enemies(alive_count: int, max_enemies: int) -> void:
+	_alive_enemies = alive_count
+	_max_enemies = max_enemies
+	if alive_label != null:
+		alive_label.text = "ALIVE %d / %d" % [alive_count, max_enemies]
+	if telemetry_enemies_label != null:
+		telemetry_enemies_label.text = "Enemies: %d / %d" % [alive_count, max_enemies]
+
+
+## Updates the active environment preset readout in the F3 telemetry overlay.
+func update_environment_preset(preset_name: String) -> void:
+	_env_preset = preset_name
+	if telemetry_env_label != null:
+		telemetry_env_label.text = "Env: %s [F4]" % _env_preset
 
 
 ## Updates the active weapon label and baseline crosshair spread gap.
@@ -125,7 +191,7 @@ func on_weapon_fired(recoil_kick: float, spread_degrees: float) -> void:
 	_current_crosshair_gap = minf(_base_crosshair_gap + recoil_kick, 46.0)
 
 
-## Flashes the crosshair accent color when a hit lands on a practice target.
+## Flashes the crosshair accent color when a hit lands on an enemy or practice target.
 func on_hit_confirmed(is_target: bool) -> void:
 	if not is_target:
 		return
@@ -133,7 +199,23 @@ func on_hit_confirmed(is_target: bool) -> void:
 	_set_crosshair_color(Color(1.0, 0.3, 0.2, 1.0))
 
 
-## Toggles visibility of the top-left FPS and frame-time telemetry overlay.
+## Shows the death/restart overlay and hides the center crosshair.
+func show_death_overlay() -> void:
+	if death_overlay != null:
+		death_overlay.visible = true
+	if crosshair_root != null:
+		crosshair_root.visible = false
+
+
+## Hides the death/restart overlay and restores the center crosshair.
+func hide_death_overlay() -> void:
+	if death_overlay != null:
+		death_overlay.visible = false
+	if crosshair_root != null:
+		crosshair_root.visible = true
+
+
+## Toggles visibility of the top-left FPS, frame-time, and enemy telemetry overlay.
 func toggle_telemetry() -> void:
 	if telemetry_panel != null:
 		telemetry_panel.visible = not telemetry_panel.visible

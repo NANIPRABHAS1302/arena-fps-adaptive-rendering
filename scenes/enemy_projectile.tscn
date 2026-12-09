@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy/projectile.gd" id="1_projectile"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bolt"]
+shading_mode = 0
+albedo_color = Color(0.25, 0.95, 1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_bolt"]
+radius = 0.14
+height = 0.28
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_bolt"]
+radius = 0.18
+
+[node name="EnemyProjectile" type="Area3D"]
+monitoring = true
+monitorable = false
+script = ExtResource("1_projectile")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_bolt")
+surface_material_override/0 = SubResource("StandardMaterial3D_bolt")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_bolt")

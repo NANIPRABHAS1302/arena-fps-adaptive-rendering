@@ -1,8 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
+[ext_resource type="Script" path="res://scripts/enemy/spawner.gd" id="4_spawner"]
+[ext_resource type="Script" path="res://scripts/arena/environment_manager.gd" id="5_env_mgr"]
 
 [node name="Main" type="Node3D"]
 
@@ -11,6 +13,19 @@
 [node name="Player" parent="." instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 13)
 
+[node name="EnvironmentManager" type="Node3D" parent="."]
+script = ExtResource("5_env_mgr")
+world_environment_path = NodePath("../Arena/WorldEnvironment")
+directional_light_path = NodePath("../Arena/DirectionalLight3D")
+follow_target_path = NodePath("../Player/Eye/Camera3D")
+
+[node name="EnemySpawner" type="Node3D" parent="."]
+script = ExtResource("4_spawner")
+player_path = NodePath("../Player")
+spawn_points_container_path = NodePath("../Arena/SpawnPoints")
+
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
 player_path = NodePath("../Player")
 weapon_path = NodePath("../Player/Eye/Camera3D/WeaponMount")
+spawner_path = NodePath("../EnemySpawner")
+environment_manager_path = NodePath("../EnvironmentManager")
