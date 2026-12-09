@@ -1,7 +1,7 @@
 class_name PlayerController
 extends CharacterBody3D
-## First-person character controller with smooth captured-mouse look,
-## WASD movement, sprint multiplier, jumping, and gravity.
+## Player root CharacterBody3D coordinating vitals, input routing, composed
+## CharacterStateMachine locomotion/posture, and switchable FPS/TPS CameraRig.
 
 signal health_changed(current_health: int, max_health: int)
 signal died
@@ -10,49 +10,31 @@ signal respawned
 @export_group("Vitals")
 @export var max_health: int = 100
 
-@export_group("Movement")
-@export var walk_speed: float = 6.5
-@export var sprint_multiplier: float = 1.6
-@export var jump_velocity: float = 5.2
-@export var ground_acceleration: float = 14.0
-@export var ground_deceleration: float = 16.0
-@export var air_acceleration: float = 4.0
-@export var gravity_multiplier: float = 1.2
+@onready var collision_shape: CollisionShape3D = $CollisionShape3D
+@onready var headroom_check: ShapeCast3D = $HeadroomCheck
+@onready var body_visual: Node3D = $BodyVisual
+@onready var state_machine: CharacterStateMachine = $CharacterStateMachine
+@onready var camera_rig: CameraRig = $CameraRig
 
-@export_group("Camera Look")
-@export var mouse_sensitivity: float = 0.0022
-@export var mouse_smooth_speed: float = 28.0
-@export_range(10.0, 89.5, 0.5) var max_pitch_degrees: float = 89.0
-
-@onready var eye_pivot: Node3D = $Eye
-@onready var camera: Camera3D = $Eye/Camera3D
-
-var _base_gravity: float = 9.8
-var _target_yaw: float = 0.0
-var _target_pitch: float = 0.0
-var _current_yaw: float = 0.0
-var _current_pitch: float = 0.0
-var _is_sprinting: bool = false
 var _current_health: int = 100
 var _is_dead: bool = false
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 
 
-## Initializes gravity, health, spawn transform, camera orientation, and mouse capture.
+## Initializes vitals, state machine, camera rig, and mouse capture on startup.
 func _ready() -> void:
 	_spawn_transform = global_transform
 	_current_health = max_health
-	var default_gravity: Variant = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
-	_base_gravity = float(default_gravity)
-	_target_yaw = rotation.y
-	_current_yaw = rotation.y
-	_target_pitch = eye_pivot.rotation.x
-	_current_pitch = eye_pivot.rotation.x
+	if state_machine != null:
+		state_machine.setup(self, collision_shape, camera_rig, body_visual, headroom_check)
+	if camera_rig != null:
+		camera_rig.setup(self, body_visual)
 	health_changed.emit(_current_health, max_health)
+	EventBus.player_health_changed.emit(_current_health, max_health)
 	set_mouse_captured(true)
 
 
-## Handles mouse look motion, cursor capture toggling, and death-screen restart input.
+## Routes look motion, cursor capture, crouch, FPS/TPS view toggle, and respawn input.
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead:
 		if _is_restart_event(event):
@@ -64,37 +46,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseButton:
-		var mouse_button_event: InputEventMouseButton = event as InputEventMouseButton
-		if mouse_button_event.pressed and mouse_button_event.button_index == MOUSE_BUTTON_LEFT:
+		var mouse_button: InputEventMouseButton = event as InputEventMouseButton
+		if mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_LEFT:
 			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 				set_mouse_captured(true)
 				return
 
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var motion_event: InputEventMouseMotion = event as InputEventMouseMotion
-		_accumulate_look_delta(motion_event.relative)
-
-
-## Smoothly interpolates yaw and pitch each render frame for responsive mouse look.
-func _process(delta: float) -> void:
-	if _is_dead:
+	if event.is_action_pressed(&"toggle_view_mode") and camera_rig != null:
+		camera_rig.toggle_view_mode()
 		return
-	var blend: float = 1.0 - exp(-mouse_smooth_speed * delta)
-	_current_yaw = lerpf(_current_yaw, _target_yaw, blend)
-	_current_pitch = lerpf(_current_pitch, _target_pitch, blend)
-	rotation.y = _current_yaw
-	eye_pivot.rotation.x = _current_pitch
+
+	if event.is_action_pressed(&"crouch") and state_machine != null:
+		state_machine.toggle_crouch()
+		return
+
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if camera_rig != null:
+			var motion: InputEventMouseMotion = event as InputEventMouseMotion
+			camera_rig.apply_look_delta(motion.relative)
 
 
-## Applies gravity, jumping, sprinting, and horizontal movement each physics tick.
+## Steps smooth camera yaw/pitch interpolation each render frame.
+func _process(delta: float) -> void:
+	if _is_dead or camera_rig == null:
+		return
+	camera_rig.step_look(delta)
+
+
+## Delegates movement, sprint, crouch, coyote jump, and gravity to CharacterStateMachine.
 func _physics_process(delta: float) -> void:
-	if _is_dead:
+	if _is_dead or state_machine == null:
 		velocity = Vector3.ZERO
 		return
-	if not is_on_floor():
-		velocity.y -= _base_gravity * gravity_multiplier * delta
-	elif Input.is_action_just_pressed(&"jump"):
-		velocity.y = jump_velocity
 
 	var input_dir: Vector2 = Input.get_vector(
 		&"move_left",
@@ -102,37 +85,24 @@ func _physics_process(delta: float) -> void:
 		&"move_forward",
 		&"move_back"
 	)
-	var move_dir: Vector3 = (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-
-	var wants_sprint: bool = Input.is_action_pressed(&"sprint") and move_dir.length_squared() > 0.0
-	_is_sprinting = wants_sprint and is_on_floor()
-
-	var target_speed: float = get_target_speed(wants_sprint)
-	var target_velocity: Vector3 = move_dir * target_speed
-
-	var accel: float = _select_horizontal_acceleration(move_dir)
-	var horizontal_blend: float = clampf(accel * delta, 0.0, 1.0)
-	velocity.x = lerpf(velocity.x, target_velocity.x, horizontal_blend)
-	velocity.z = lerpf(velocity.z, target_velocity.z, horizontal_blend)
-
-	move_and_slide()
+	var wants_sprint: bool = Input.is_action_pressed(&"sprint")
+	var wants_jump: bool = Input.is_action_just_pressed(&"jump")
+	state_machine.step_physics(delta, input_dir, wants_sprint, wants_jump)
 
 
-## Captures or releases the mouse cursor depending on the requested state.
+## Captures or releases the mouse cursor depending on `captured`.
 func set_mouse_captured(captured: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
 
-## Returns the target horizontal speed in meters per second based on sprint state.
-func get_target_speed(sprinting: bool) -> float:
-	if sprinting:
-		return walk_speed * sprint_multiplier
-	return walk_speed
-
-
-## Returns true while the player is actively sprinting on the ground.
+## Returns true while actively sprinting via CharacterStateMachine.
 func is_sprinting() -> bool:
-	return _is_sprinting
+	return state_machine != null and state_machine.is_sprinting()
+
+
+## Returns true while crouched via CharacterStateMachine.
+func is_crouching() -> bool:
+	return state_machine != null and state_machine.is_crouching()
 
 
 ## Returns the player's current health points.
@@ -150,33 +120,36 @@ func is_dead() -> bool:
 	return _is_dead
 
 
-## Applies damage to the player, triggering the defeated state when health reaches 0.
+## Applies damage to the player, entering the defeated state when health reaches 0.
 func take_damage(amount: int) -> void:
 	if _is_dead or amount <= 0:
 		return
 	_current_health = maxi(0, _current_health - amount)
 	health_changed.emit(_current_health, max_health)
+	EventBus.player_health_changed.emit(_current_health, max_health)
 	if _current_health <= 0:
 		_is_dead = true
 		velocity = Vector3.ZERO
 		set_mouse_captured(false)
 		died.emit()
+		EventBus.player_died.emit("local_player")
 
 
-## Restores player health, spawn position, camera orientation, and active combat state.
+## Restores spawn position, posture, camera orientation, health, and active combat state.
 func respawn() -> void:
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
-	_target_yaw = rotation.y
-	_current_yaw = rotation.y
-	_target_pitch = 0.0
-	_current_pitch = 0.0
-	eye_pivot.rotation.x = 0.0
+	if state_machine != null:
+		state_machine.reset_states()
+	if camera_rig != null:
+		camera_rig.reset_look(rotation.y)
 	_current_health = max_health
 	_is_dead = false
 	health_changed.emit(_current_health, max_health)
+	EventBus.player_health_changed.emit(_current_health, max_health)
 	set_mouse_captured(true)
 	respawned.emit()
+	EventBus.player_respawned.emit("local_player")
 
 
 func _is_restart_event(event: InputEvent) -> bool:
@@ -188,21 +161,3 @@ func _is_restart_event(event: InputEvent) -> bool:
 			var code: Key = key_event.physical_keycode
 			return code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_SPACE
 	return false
-
-
-func _accumulate_look_delta(relative_motion: Vector2) -> void:
-	_target_yaw -= relative_motion.x * mouse_sensitivity
-	var max_pitch_rad: float = deg_to_rad(max_pitch_degrees)
-	_target_pitch = clampf(
-		_target_pitch - relative_motion.y * mouse_sensitivity,
-		-max_pitch_rad,
-		max_pitch_rad
-	)
-
-
-func _select_horizontal_acceleration(move_dir: Vector3) -> float:
-	if not is_on_floor():
-		return air_acceleration
-	if move_dir.length_squared() > 0.0:
-		return ground_acceleration
-	return ground_deceleration

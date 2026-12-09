@@ -21,7 +21,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 13)
 script = ExtResource("5_env_mgr")
 world_environment_path = NodePath("../Arena/WorldEnvironment")
 directional_light_path = NodePath("../Arena/DirectionalLight3D")
-follow_target_path = NodePath("../Player/Eye/Camera3D")
+follow_target_path = NodePath("../Player/CameraRig")
 
 [node name="EnemySpawner" type="Node3D" parent="."]
 script = ExtResource("4_spawner")
@@ -30,6 +30,6 @@ spawn_points_container_path = NodePath("../Arena/SpawnPoints")
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
 player_path = NodePath("../Player")
-weapon_path = NodePath("../Player/Eye/Camera3D/WeaponMount")
+weapon_path = NodePath("../Player/CameraRig/FirstPersonCamera/WeaponMount")
 spawner_path = NodePath("../EnemySpawner")
 environment_manager_path = NodePath("../EnvironmentManager")

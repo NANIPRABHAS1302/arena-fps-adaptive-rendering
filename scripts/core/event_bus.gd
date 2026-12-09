@@ -14,6 +14,8 @@ signal alive_enemies_changed(alive_count: int, max_enemies: int)
 signal player_health_changed(current_health: int, max_health: int)
 signal player_died(participant_id: String)
 signal player_respawned(participant_id: String)
+signal player_posture_changed(posture_name: String)
+signal player_view_mode_changed(view_mode_name: String)
 signal score_changed(total_score: int, delta_score: int)
 
 # World & Environment
@@ -33,6 +35,16 @@ func emit_match_state(previous_state: String, new_state: String) -> void:
 ## Emits a session configuration notification after MatchRules validation.
 func emit_session_configured(team_mode: String, connectivity_mode: String, seed_value: int) -> void:
 	session_configured.emit(team_mode, connectivity_mode, seed_value)
+
+
+## Emits a player posture change notification (`STAND` or `CROUCH`).
+func emit_player_posture(posture_name: String) -> void:
+	player_posture_changed.emit(posture_name)
+
+
+## Emits a player camera perspective change notification (`FPS` or `TPS`).
+func emit_player_view_mode(view_mode_name: String) -> void:
+	player_view_mode_changed.emit(view_mode_name)
 
 
 ## Emits an environment weather/lighting preset change notification.

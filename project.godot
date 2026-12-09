@@ -63,6 +63,16 @@ toggle_hud={
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":4194334)
 ]
 }
+toggle_view_mode={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":86)
+]
+}
+crouch={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":67), Object(InputEventKey,"device":-1,"physical_keycode":4194326)
+]
+}
 
 [rendering]
 

@@ -1,11 +1,58 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/controller.gd" id="1_controller"]
 [ext_resource type="Script" path="res://scripts/player/weapon.gd" id="2_weapon"]
+[ext_resource type="Script" path="res://scripts/player/character_state_machine.gd" id="3_state_machine"]
+[ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="4_camera_rig"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
 height = 1.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_headroom"]
+radius = 0.36
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_spring"]
+radius = 0.25
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_armor"]
+albedo_color = Color(0.24, 0.34, 0.48, 1)
+roughness = 0.58
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_trim"]
+albedo_color = Color(0.14, 0.16, 0.2, 1)
+metallic = 0.72
+roughness = 0.38
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_visor"]
+albedo_color = Color(0.2, 0.92, 1, 1)
+emission_enabled = true
+emission = Color(0.18, 0.9, 1, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_torso"]
+material = SubResource("StandardMaterial3D_armor")
+size = Vector3(0.54, 0.66, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_chest_plate"]
+material = SubResource("StandardMaterial3D_trim")
+size = Vector3(0.58, 0.34, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_head"]
+material = SubResource("StandardMaterial3D_armor")
+size = Vector3(0.3, 0.3, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_visor"]
+material = SubResource("StandardMaterial3D_visor")
+size = Vector3(0.26, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_limb"]
+material = SubResource("StandardMaterial3D_trim")
+size = Vector3(0.18, 0.68, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm"]
+material = SubResource("StandardMaterial3D_armor")
+size = Vector3(0.15, 0.54, 0.16)
 
 [sub_resource type="BoxMesh" id="BoxMesh_weapon"]
 
@@ -18,49 +65,101 @@ roughness = 0.3
 material = SubResource("StandardMaterial3D_barrel")
 size = Vector3(0.45, 0.42, 0.65)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sight"]
-albedo_color = Color(0.2, 0.92, 1, 1)
-emission_enabled = true
-emission = Color(0.18, 0.9, 1, 1)
-emission_energy_multiplier = 2.4
-
 [sub_resource type="BoxMesh" id="BoxMesh_sight"]
-material = SubResource("StandardMaterial3D_sight")
+material = SubResource("StandardMaterial3D_visor")
 size = Vector3(0.28, 0.18, 0.25)
 
 [node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
 script = ExtResource("1_controller")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_body")
 
-[node name="Eye" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+[node name="HeadroomCheck" type="ShapeCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("SphereShape3D_headroom")
+target_position = Vector3(0, 0.48, 0)
+collision_mask = 1
 
-[node name="Camera3D" type="Camera3D" parent="Eye"]
+[node name="CharacterStateMachine" type="Node" parent="."]
+script = ExtResource("3_state_machine")
+
+[node name="BodyVisual" type="Node3D" parent="."]
+
+[node name="Torso" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, 0)
+mesh = SubResource("BoxMesh_torso")
+
+[node name="ChestPlate" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, 0)
+mesh = SubResource("BoxMesh_chest_plate")
+
+[node name="Head" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, 0)
+mesh = SubResource("BoxMesh_head")
+
+[node name="Visor" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, -0.15)
+mesh = SubResource("BoxMesh_visor")
+
+[node name="LegLeft" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.35, 0)
+mesh = SubResource("BoxMesh_limb")
+
+[node name="LegRight" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.35, 0)
+mesh = SubResource("BoxMesh_limb")
+
+[node name="ArmLeft" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 1.04, -0.04)
+mesh = SubResource("BoxMesh_arm")
+
+[node name="ArmRight" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 1.04, -0.06)
+mesh = SubResource("BoxMesh_arm")
+
+[node name="CameraRig" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+script = ExtResource("4_camera_rig")
+
+[node name="FirstPersonCamera" type="Camera3D" parent="CameraRig"]
 current = true
-fov = 80.0
+fov = 75.0
 near = 0.05
 far = 250.0
 
-[node name="WeaponMount" type="Node3D" parent="Eye/Camera3D"]
+[node name="WeaponMount" type="Node3D" parent="CameraRig/FirstPersonCamera"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.22, -0.45)
 script = ExtResource("2_weapon")
 
-[node name="WeaponMesh" type="MeshInstance3D" parent="Eye/Camera3D/WeaponMount"]
+[node name="WeaponMesh" type="MeshInstance3D" parent="CameraRig/FirstPersonCamera/WeaponMount"]
 cast_shadow = 0
 mesh = SubResource("BoxMesh_weapon")
 
-[node name="Barrel" type="MeshInstance3D" parent="Eye/Camera3D/WeaponMount/WeaponMesh"]
+[node name="Barrel" type="MeshInstance3D" parent="CameraRig/FirstPersonCamera/WeaponMount/WeaponMesh"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, -0.68)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_barrel")
 
-[node name="SightGlow" type="MeshInstance3D" parent="Eye/Camera3D/WeaponMount/WeaponMesh"]
+[node name="SightGlow" type="MeshInstance3D" parent="CameraRig/FirstPersonCamera/WeaponMount/WeaponMesh"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.18)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_sight")
 
-[node name="MuzzlePoint" type="Marker3D" parent="Eye/Camera3D/WeaponMount"]
+[node name="MuzzlePoint" type="Marker3D" parent="CameraRig/FirstPersonCamera/WeaponMount"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.46)
+
+[node name="ThirdPersonSpringArm" type="SpringArm3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.12, 0)
+collision_mask = 1
+shape = SubResource("SphereShape3D_spring")
+spring_length = 2.6
+margin = 0.25
+
+[node name="ThirdPersonCamera" type="Camera3D" parent="CameraRig/ThirdPersonSpringArm"]
+fov = 75.0
+near = 0.05
+far = 250.0

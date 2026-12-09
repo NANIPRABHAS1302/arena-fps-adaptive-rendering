@@ -15,6 +15,7 @@ extends CanvasLayer
 @onready var frame_time_label: Label = $Root/TelemetryPanel/Margin/VBox/FrameTimeLabel
 @onready var telemetry_enemies_label: Label = $Root/TelemetryPanel/Margin/VBox/EnemiesLabel
 @onready var telemetry_env_label: Label = $Root/TelemetryPanel/Margin/VBox/EnvLabel
+@onready var telemetry_view_label: Label = $Root/TelemetryPanel/Margin/VBox/CameraPostureLabel
 
 @onready var wave_label: Label = $Root/WavePanel/Margin/HBox/WaveLabel
 @onready var alive_label: Label = $Root/WavePanel/Margin/HBox/AliveLabel
@@ -22,6 +23,7 @@ extends CanvasLayer
 @onready var health_label: Label = $Root/StatsPanel/Margin/VBox/HealthLabel
 @onready var health_bar: ProgressBar = $Root/StatsPanel/Margin/VBox/HealthBar
 @onready var score_label: Label = $Root/StatsPanel/Margin/VBox/ScoreLabel
+@onready var stance_label: Label = $Root/StatsPanel/Margin/VBox/StanceLabel
 
 @onready var weapon_name_label: Label = $Root/WeaponPanel/Margin/VBox/WeaponNameLabel
 @onready var ammo_label: Label = $Root/WeaponPanel/Margin/VBox/AmmoLabel
@@ -41,6 +43,8 @@ var _hit_marker_timer: float = 0.0
 var _alive_enemies: int = 0
 var _max_enemies: int = EnemySpawner.MAX_ACTIVE_ENEMIES
 var _env_preset: String = EnvironmentManager.PRESET_CLEAR
+var _view_mode_name: String = "FPS"
+var _posture_name: String = "STAND"
 
 
 ## Binds to player, weapon, enemy spawner, and environment manager nodes.
@@ -91,6 +95,11 @@ func bind_sources(
 	spawner: EnemySpawner = null,
 	env_manager: EnvironmentManager = null
 ) -> void:
+	if not EventBus.player_view_mode_changed.is_connected(update_view_mode):
+		EventBus.player_view_mode_changed.connect(update_view_mode)
+	if not EventBus.player_posture_changed.is_connected(update_posture):
+		EventBus.player_posture_changed.connect(update_posture)
+
 	if player != null:
 		if not player.health_changed.is_connected(update_health):
 			player.health_changed.connect(update_health)
@@ -99,6 +108,10 @@ func bind_sources(
 		if not player.respawned.is_connected(hide_death_overlay):
 			player.respawned.connect(hide_death_overlay)
 		update_health(player.get_health(), player.get_max_health())
+		if player.camera_rig != null:
+			update_view_mode(player.camera_rig.get_view_mode_name())
+		if player.state_machine != null:
+			update_posture(player.state_machine.get_posture_name())
 
 	if weapon != null:
 		if not weapon.weapon_changed.is_connected(update_weapon):
@@ -161,6 +174,18 @@ func update_environment_preset(preset_name: String) -> void:
 		telemetry_env_label.text = "Env: %s [F4]" % _env_preset
 
 
+## Updates the active camera perspective readout (`FPS` or `TPS`).
+func update_view_mode(mode_name: String) -> void:
+	_view_mode_name = mode_name
+	_refresh_stance_labels()
+
+
+## Updates the active character posture readout (`STAND` or `CROUCH`).
+func update_posture(posture_name: String) -> void:
+	_posture_name = posture_name
+	_refresh_stance_labels()
+
+
 ## Updates the active weapon label and baseline crosshair spread gap.
 func update_weapon(weapon_name: String, mag_ammo: int, mag_size: int, reserve_ammo: int) -> void:
 	if weapon_name_label != null:
@@ -219,6 +244,13 @@ func hide_death_overlay() -> void:
 func toggle_telemetry() -> void:
 	if telemetry_panel != null:
 		telemetry_panel.visible = not telemetry_panel.visible
+
+
+func _refresh_stance_labels() -> void:
+	if stance_label != null:
+		stance_label.text = "%s [V]  |  %s [C]" % [_view_mode_name, _posture_name]
+	if telemetry_view_label != null:
+		telemetry_view_label.text = "View: %s [V] | %s" % [_view_mode_name, _posture_name]
 
 
 func _spread_to_gap(spread_degrees: float) -> float:
