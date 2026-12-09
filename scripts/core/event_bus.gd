@@ -18,6 +18,12 @@ signal player_posture_changed(posture_name: String)
 signal player_view_mode_changed(view_mode_name: String)
 signal score_changed(total_score: int, delta_score: int)
 
+# Equipment & Inventory
+signal inventory_changed(current_weight_kg: float, max_weight_kg: float, item_count: int)
+signal active_slot_changed(slot_index: int, weapon_item: Resource)
+signal interact_prompt_changed(prompt_text: String)
+signal inventory_overlay_toggled(is_open: bool)
+
 # World & Environment
 signal environment_preset_changed(preset_name: String)
 
@@ -45,6 +51,20 @@ func emit_player_posture(posture_name: String) -> void:
 ## Emits a player camera perspective change notification (`FPS` or `TPS`).
 func emit_player_view_mode(view_mode_name: String) -> void:
 	player_view_mode_changed.emit(view_mode_name)
+
+
+## Emits an inventory weight/contents update notification.
+func emit_inventory_changed(
+	current_weight_kg: float,
+	max_weight_kg: float,
+	item_count: int
+) -> void:
+	inventory_changed.emit(current_weight_kg, max_weight_kg, item_count)
+
+
+## Emits the current world interaction prompt string (empty string hides the prompt).
+func emit_interact_prompt(prompt_text: String) -> void:
+	interact_prompt_changed.emit(prompt_text)
 
 
 ## Emits an environment weather/lighting preset change notification.

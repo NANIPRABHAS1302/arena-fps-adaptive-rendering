@@ -1,11 +1,14 @@
 class_name PlayerController
 extends CharacterBody3D
 ## Player root CharacterBody3D coordinating vitals, input routing, composed
-## CharacterStateMachine locomotion/posture, and switchable FPS/TPS CameraRig.
+## CharacterStateMachine locomotion/posture, InventoryComponent, and FPS/TPS CameraRig.
 
 signal health_changed(current_health: int, max_health: int)
 signal died
 signal respawned
+
+const INTERACT_RANGE: float = 3.8
+const PICKUP_COLLISION_MASK: int = 4
 
 @export_group("Vitals")
 @export var max_health: int = 100
@@ -15,13 +18,18 @@ signal respawned
 @onready var body_visual: Node3D = $BodyVisual
 @onready var state_machine: CharacterStateMachine = $CharacterStateMachine
 @onready var camera_rig: CameraRig = $CameraRig
+@onready var inventory: InventoryComponent = $InventoryComponent
 
 var _current_health: int = 100
 var _is_dead: bool = false
+var _is_inventory_open: bool = false
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
+var _nearby_pickups: Array[LootPickup] = []
+var _focused_pickup: LootPickup = null
+var _last_prompt_text: String = ""
 
 
-## Initializes vitals, state machine, camera rig, and mouse capture on startup.
+## Initializes vitals, state machine, camera rig, inventory signals, and mouse capture.
 func _ready() -> void:
 	_spawn_transform = global_transform
 	_current_health = max_health
@@ -29,16 +37,20 @@ func _ready() -> void:
 		state_machine.setup(self, collision_shape, camera_rig, body_visual, headroom_check)
 	if camera_rig != null:
 		camera_rig.setup(self, body_visual)
+	if not EventBus.inventory_overlay_toggled.is_connected(_on_inventory_overlay_toggled):
+		EventBus.inventory_overlay_toggled.connect(_on_inventory_overlay_toggled)
 	health_changed.emit(_current_health, max_health)
 	EventBus.player_health_changed.emit(_current_health, max_health)
 	set_mouse_captured(true)
 
 
-## Routes look motion, cursor capture, crouch, FPS/TPS view toggle, and respawn input.
+## Routes look motion, cursor capture, crouch, view toggle, interact, drop, and respawn.
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead:
 		if _is_restart_event(event):
 			respawn()
+		return
+	if _is_inventory_open:
 		return
 
 	if event.is_action_pressed(&"ui_cancel"):
@@ -55,9 +67,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_view_mode") and camera_rig != null:
 		camera_rig.toggle_view_mode()
 		return
-
 	if event.is_action_pressed(&"crouch") and state_machine != null:
 		state_machine.toggle_crouch()
+		return
+	if event.is_action_pressed(&"interact"):
+		_try_interact_pickup()
+		return
+	if event.is_action_pressed(&"drop_item"):
+		_try_drop_item()
 		return
 
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -66,11 +83,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera_rig.apply_look_delta(motion.relative)
 
 
-## Steps smooth camera yaw/pitch interpolation each render frame.
+## Steps smooth camera look and updates world loot pickup prompts each frame.
 func _process(delta: float) -> void:
-	if _is_dead or camera_rig == null:
+	if _is_dead:
+		_publish_prompt("")
 		return
-	camera_rig.step_look(delta)
+	if not _is_inventory_open and camera_rig != null:
+		camera_rig.step_look(delta)
+	_update_focused_pickup()
 
 
 ## Delegates movement, sprint, crouch, coyote jump, and gravity to CharacterStateMachine.
@@ -78,21 +98,32 @@ func _physics_process(delta: float) -> void:
 	if _is_dead or state_machine == null:
 		velocity = Vector3.ZERO
 		return
+	if _is_inventory_open:
+		state_machine.step_physics(delta, Vector2.ZERO, false, false)
+		return
 
 	var input_dir: Vector2 = Input.get_vector(
-		&"move_left",
-		&"move_right",
-		&"move_forward",
-		&"move_back"
+		&"move_left", &"move_right", &"move_forward", &"move_back"
 	)
-	var wants_sprint: bool = Input.is_action_pressed(&"sprint")
-	var wants_jump: bool = Input.is_action_just_pressed(&"jump")
-	state_machine.step_physics(delta, input_dir, wants_sprint, wants_jump)
+	state_machine.step_physics(
+		delta, input_dir, Input.is_action_pressed(&"sprint"), Input.is_action_just_pressed(&"jump")
+	)
 
 
 ## Captures or releases the mouse cursor depending on `captured`.
 func set_mouse_captured(captured: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+
+
+## Registers a LootPickup whose proximity Area3D the player has entered.
+func register_nearby_pickup(pickup: LootPickup) -> void:
+	if pickup != null and not _nearby_pickups.has(pickup):
+		_nearby_pickups.append(pickup)
+
+
+## Unregisters a LootPickup after the player leaves its proximity Area3D.
+func unregister_nearby_pickup(pickup: LootPickup) -> void:
+	_nearby_pickups.erase(pickup)
 
 
 ## Returns true while actively sprinting via CharacterStateMachine.
@@ -103,6 +134,11 @@ func is_sprinting() -> bool:
 ## Returns true while crouched via CharacterStateMachine.
 func is_crouching() -> bool:
 	return state_machine != null and state_machine.is_crouching()
+
+
+## Returns true while the inventory overlay is open.
+func is_inventory_open() -> bool:
+	return _is_inventory_open
 
 
 ## Returns the player's current health points.
@@ -120,6 +156,16 @@ func is_dead() -> bool:
 	return _is_dead
 
 
+## Restores up to `amount` health points; returns false if already dead or at full health.
+func heal(amount: int) -> bool:
+	if _is_dead or amount <= 0 or _current_health >= max_health:
+		return false
+	_current_health = mini(max_health, _current_health + amount)
+	health_changed.emit(_current_health, max_health)
+	EventBus.player_health_changed.emit(_current_health, max_health)
+	return true
+
+
 ## Applies damage to the player, entering the defeated state when health reaches 0.
 func take_damage(amount: int) -> void:
 	if _is_dead or amount <= 0:
@@ -129,20 +175,24 @@ func take_damage(amount: int) -> void:
 	EventBus.player_health_changed.emit(_current_health, max_health)
 	if _current_health <= 0:
 		_is_dead = true
+		_is_inventory_open = false
 		velocity = Vector3.ZERO
 		set_mouse_captured(false)
 		died.emit()
 		EventBus.player_died.emit("local_player")
 
 
-## Restores spawn position, posture, camera orientation, health, and active combat state.
+## Restores spawn position, posture, camera orientation, inventory, health, and combat state.
 func respawn() -> void:
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
+	_is_inventory_open = false
 	if state_machine != null:
 		state_machine.reset_states()
 	if camera_rig != null:
 		camera_rig.reset_look(rotation.y)
+	if inventory != null:
+		inventory.reset_loadout()
 	_current_health = max_health
 	_is_dead = false
 	health_changed.emit(_current_health, max_health)
@@ -150,6 +200,85 @@ func respawn() -> void:
 	set_mouse_captured(true)
 	respawned.emit()
 	EventBus.player_respawned.emit("local_player")
+
+
+func _try_interact_pickup() -> void:
+	if _focused_pickup == null or not is_instance_valid(_focused_pickup) or inventory == null:
+		return
+	if _focused_pickup.try_pickup(inventory):
+		_nearby_pickups.erase(_focused_pickup)
+		_focused_pickup = null
+		_publish_prompt("")
+
+
+func _try_drop_item() -> void:
+	if inventory == null:
+		return
+	var forward: Vector3 = -global_transform.basis.z
+	inventory.drop_last_item(global_position + Vector3(0.0, 1.1, 0.0), forward)
+
+
+func _update_focused_pickup() -> void:
+	if _is_inventory_open:
+		_focused_pickup = null
+		_publish_prompt("")
+		return
+
+	_focused_pickup = _raycast_aimed_pickup()
+	if _focused_pickup == null:
+		_focused_pickup = _find_closest_nearby_pickup()
+
+	if _focused_pickup != null and is_instance_valid(_focused_pickup):
+		_publish_prompt(_focused_pickup.get_prompt_text(inventory))
+	else:
+		_publish_prompt("")
+
+
+func _raycast_aimed_pickup() -> LootPickup:
+	if camera_rig == null:
+		return null
+	var aim: Dictionary = camera_rig.get_aim_ray(INTERACT_RANGE)
+	var origin: Vector3 = aim["origin"]
+	var dir: Vector3 = aim["direction"]
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin, origin + dir * INTERACT_RANGE, PICKUP_COLLISION_MASK
+	)
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty() and hit["collider"] is LootPickup:
+		return hit["collider"] as LootPickup
+	return null
+
+
+func _find_closest_nearby_pickup() -> LootPickup:
+	var best: LootPickup = null
+	var best_dist: float = INF
+	var i: int = _nearby_pickups.size() - 1
+	while i >= 0:
+		var candidate: LootPickup = _nearby_pickups[i]
+		if not is_instance_valid(candidate):
+			_nearby_pickups.remove_at(i)
+		else:
+			var d: float = global_position.distance_squared_to(candidate.global_position)
+			if d < best_dist:
+				best_dist = d
+				best = candidate
+		i -= 1
+	return best
+
+
+func _publish_prompt(prompt: String) -> void:
+	if prompt == _last_prompt_text:
+		return
+	_last_prompt_text = prompt
+	EventBus.emit_interact_prompt(prompt)
+
+
+func _on_inventory_overlay_toggled(is_open: bool) -> void:
+	_is_inventory_open = is_open
+	if not _is_dead:
+		set_mouse_captured(not is_open)
 
 
 func _is_restart_event(event: InputEvent) -> bool:

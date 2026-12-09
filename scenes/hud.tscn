@@ -1,6 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/inventory_overlay.gd" id="2_inv_overlay"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.08, 0.11, 0.78)
@@ -210,8 +211,8 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -286.0
-offset_top = -108.0
+offset_left = -316.0
+offset_top = -132.0
 offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 0
@@ -230,7 +231,7 @@ theme_override_constants/margin_bottom = 8
 [node name="VBox" type="VBoxContainer" parent="Root/WeaponPanel/Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
 [node name="WeaponNameLabel" type="Label" parent="Root/WeaponPanel/Margin/VBox"]
 layout_mode = 2
@@ -243,15 +244,54 @@ horizontal_alignment = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.93, 1, 1)
 theme_override_font_sizes/font_size = 15
-text = "30 / 180  (Max 30)"
+text = "30 / 120  (Max 30)"
+horizontal_alignment = 2
+
+[node name="SlotsLabel" type="Label" parent="Root/WeaponPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.48, 1)
+theme_override_font_sizes/font_size = 13
+text = "Slots: [1]  2   3   4 "
 horizontal_alignment = 2
 
 [node name="HintLabel" type="Label" parent="Root/WeaponPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.68, 0.78, 1)
-theme_override_font_sizes/font_size = 12
-text = "[1] Rifle   [2] Shotgun   [R] Reload"
+theme_override_font_sizes/font_size = 11
+text = "[1-4] Slots  [R] Reload  [Tab/I] Bag  [G] Drop"
 horizontal_alignment = 2
+
+[node name="InteractPrompt" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -165.0
+offset_top = 48.0
+offset_right = 165.0
+offset_bottom = 84.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/InteractPrompt"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="PromptLabel" type="Label" parent="Root/InteractPrompt/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.66, 1)
+theme_override_font_sizes/font_size = 14
+text = "[E] Pick up item"
+horizontal_alignment = 1
 
 [node name="Crosshair" type="Control" parent="Root"]
 layout_mode = 1
@@ -308,6 +348,116 @@ offset_right = 16.0
 offset_bottom = 1.0
 mouse_filter = 2
 color = Color(0.95, 0.98, 1, 0.92)
+
+[node name="InventoryOverlay" type="Control" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_inv_overlay")
+
+[node name="Backdrop" type="ColorRect" parent="Root/InventoryOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.05, 0.52)
+
+[node name="Panel" type="PanelContainer" parent="Root/InventoryOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -310.0
+offset_top = -195.0
+offset_right = 310.0
+offset_bottom = 195.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/InventoryOverlay/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="Root/InventoryOverlay/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Root/InventoryOverlay/Panel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "EQUIPMENT & BACKPACK  [Tab / I]"
+
+[node name="WeightLabel" type="Label" parent="Root/InventoryOverlay/Panel/Margin/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 15
+text = "13.3 / 25.0 kg"
+
+[node name="WeightBar" type="ProgressBar" parent="Root/InventoryOverlay/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+max_value = 25.0
+value = 13.3
+show_percentage = false
+
+[node name="Columns" type="HBoxContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="SlotsCol" type="VBoxContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="SlotsHeader" type="Label" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns/SlotsCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.78, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "EQUIPPED SLOTS (1-4)"
+
+[node name="SlotsBox" type="VBoxContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns/SlotsCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BagCol" type="VBoxContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="BagHeader" type="Label" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns/BagCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.78, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "BACKPACK STORAGE"
+
+[node name="Scroll" type="ScrollContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns/BagCol"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BackpackBox" type="VBoxContainer" parent="Root/InventoryOverlay/Panel/Margin/VBox/Columns/BagCol/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
 
 [node name="DeathOverlay" type="ColorRect" parent="Root"]
 visible = false

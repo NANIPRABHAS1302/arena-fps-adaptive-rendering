@@ -1,9 +1,10 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/controller.gd" id="1_controller"]
 [ext_resource type="Script" path="res://scripts/player/weapon.gd" id="2_weapon"]
 [ext_resource type="Script" path="res://scripts/player/character_state_machine.gd" id="3_state_machine"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="4_camera_rig"]
+[ext_resource type="Script" path="res://scripts/equipment/inventory_component.gd" id="5_inventory"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.4
@@ -86,6 +87,9 @@ collision_mask = 1
 
 [node name="CharacterStateMachine" type="Node" parent="."]
 script = ExtResource("3_state_machine")
+
+[node name="InventoryComponent" type="Node" parent="."]
+script = ExtResource("5_inventory")
 
 [node name="BodyVisual" type="Node3D" parent="."]
 

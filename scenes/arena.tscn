@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://scripts/arena/practice_target.gd" id="1_target"]
 [ext_resource type="Script" path="res://scripts/arena/nav_baker.gd" id="2_nav_baker"]
@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/materials/Concrete047A/Concrete047A_1K-JPG_NormalGL.jpg" id="5_concrete_normal"]
 [ext_resource type="Texture2D" path="res://assets/materials/Concrete047A/Concrete047A_1K-JPG_Roughness.jpg" id="6_concrete_rough"]
 [ext_resource type="Texture2D" path="res://assets/materials/Concrete047A/Concrete047A_1K-JPG_AmbientOcclusion.jpg" id="7_concrete_ao"]
+[ext_resource type="PackedScene" path="res://scenes/loot_pickup.tscn" id="8_loot_pickup"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_sky"]
 panorama = ExtResource("3_hdri_clear")
@@ -503,3 +504,35 @@ mesh = SubResource("BoxMesh_target_wide")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="PracticeTargets/TargetNorthEast"]
 shape = SubResource("BoxShape3D_target_wide")
+
+[node name="LootPickups" type="Node3D" parent="."]
+
+[node name="PickupRifleAmmoSW" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0.45, 7)
+preset_id = "ammo_rifle"
+quantity = 30
+
+[node name="PickupShotgunAmmoSE" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 0.45, 7)
+preset_id = "ammo_shotgun"
+quantity = 16
+
+[node name="PickupPistolAmmoWest" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0.45, 0)
+preset_id = "ammo_pistol"
+quantity = 24
+
+[node name="PickupMedkitCenter" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 1.4)
+preset_id = "medkit"
+quantity = 1
+
+[node name="PickupRifleAmmoNW" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.45, -6.2)
+preset_id = "ammo_rifle"
+quantity = 60
+
+[node name="PickupMedkitNE" parent="LootPickups" instance=ExtResource("8_loot_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.45, -6.2)
+preset_id = "medkit"
+quantity = 1
