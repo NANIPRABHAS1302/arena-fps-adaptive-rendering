@@ -10,6 +10,7 @@ config/features=PackedStringArray("Forward Plus")
 
 EventBus="*res://scripts/core/event_bus.gd"
 SessionCoordinator="*res://scripts/core/session_coordinator.gd"
+NetworkManager="*res://scripts/network/network_manager.gd"
 
 [input]
 
@@ -126,6 +127,11 @@ toggle_map={
 toggle_match_menu={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":4194340)
+]
+}
+toggle_lan_menu={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194341)
 ]
 }
 toggle_view_mode={

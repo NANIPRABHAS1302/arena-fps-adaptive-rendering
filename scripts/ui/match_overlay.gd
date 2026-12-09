@@ -13,6 +13,7 @@ extends Control
 @onready var squad_btn: Button = $Panel/Margin/VBox/ModeRow/SquadBtn
 @onready var seed_spin: SpinBox = $Panel/Margin/VBox/SeedRow/SeedSpin
 @onready var start_btn: Button = $Panel/Margin/VBox/ActionsRow/StartBtn
+@onready var lan_btn: Button = get_node_or_null("Panel/Margin/VBox/ActionsRow/LanBtn") as Button
 @onready var close_btn: Button = $Panel/Margin/VBox/ActionsRow/CloseBtn
 
 var _selected_mode: MatchRules.TeamMode = MatchRules.TeamMode.SOLO
@@ -33,6 +34,8 @@ func _ready() -> void:
 		squad_btn.pressed.connect(func() -> void: _select_mode(MatchRules.TeamMode.SQUAD))
 	if start_btn != null:
 		start_btn.pressed.connect(_on_start_pressed)
+	if lan_btn != null:
+		lan_btn.pressed.connect(_on_lan_pressed)
 	if close_btn != null:
 		close_btn.pressed.connect(func() -> void: set_overlay_open(false))
 	if not EventBus.match_finished.is_connected(_on_match_finished):
@@ -87,6 +90,16 @@ func _on_start_pressed() -> void:
 	_is_post_match = false
 	set_overlay_open(false)
 	EventBus.emit_match_restart(int(_selected_mode), seed_val)
+
+
+func _on_lan_pressed() -> void:
+	_is_post_match = false
+	set_overlay_open(false)
+	var parent_node: Node = get_parent()
+	if parent_node != null:
+		var lan_ui: LANLobbyOverlay = parent_node.get_node_or_null("LANLobbyOverlay") as LANLobbyOverlay
+		if lan_ui != null:
+			lan_ui.set_overlay_open(true)
 
 
 func _on_match_finished(

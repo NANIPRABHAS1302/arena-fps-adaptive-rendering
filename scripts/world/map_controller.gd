@@ -67,6 +67,23 @@ func start_new_grassland_match(team_mode: MatchRules.TeamMode, seed_value: int) 
 		EventBus.emit_map_changed(_active_map_def.map_id, _active_map_def.display_name)
 
 
+## Starts a synchronized 10-slot LAN Grassland match on Host and all connected Clients.
+func start_lan_grassland_match(
+	team_mode: MatchRules.TeamMode,
+	seed_value: int,
+	roster: Array[Dictionary],
+	is_host_authority: bool
+) -> void:
+	if match_director != null:
+		match_director.clear_match()
+	_is_grassland_active = true
+	_clear_active_map()
+	_mount_grassland(int(team_mode), seed_value, true, roster, is_host_authority)
+	if _active_map_def != null:
+		active_map_changed.emit(_active_map_def, _active_streamer)
+		EventBus.emit_map_changed(_active_map_def.map_id, _active_map_def.display_name)
+
+
 ## Returns the currently active `MapDefinition` resource.
 func get_active_map_definition() -> MapDefinition:
 	return _active_map_def
@@ -80,7 +97,9 @@ func get_active_streamer() -> WorldStreamer:
 func _mount_grassland(
 	override_mode: int = -1,
 	override_seed: int = -1,
-	reset_player_state: bool = false
+	reset_player_state: bool = false,
+	lan_roster: Array[Dictionary] = [],
+	lan_is_host: bool = true
 ) -> void:
 	var world_node: Node3D = GRASSLAND_SCENE.instantiate() as Node3D
 	map_host.add_child(world_node)
@@ -93,7 +112,14 @@ func _mount_grassland(
 		else MapDefinition.create_grassland()
 	)
 
-	var spawn_x: float = 0.0
+	var peer_offset: float = 0.0
+	if not lan_roster.is_empty():
+		var local_id: int = NetworkManager.get_local_peer_id()
+		for i: int in range(lan_roster.size()):
+			if int(lan_roster[i]["peer_id"]) == local_id:
+				peer_offset = float(i) * 4.5
+				break
+	var spawn_x: float = peer_offset
 	var spawn_z: float = 12.0
 	var ground_y: float = (
 		_active_streamer.sample_ground_height(spawn_x, spawn_z)
@@ -139,10 +165,16 @@ func _mount_grassland(
 
 	var safe_zone: SafeZoneController = world_node.get_node_or_null("SafeZoneController") as SafeZoneController
 	if safe_zone != null:
-		safe_zone.start_zone(seed_val)
+		if not lan_roster.is_empty() and not lan_is_host:
+			safe_zone.set_zone_active(false)
+		else:
+			safe_zone.start_zone(seed_val)
 
 	if match_director != null:
-		match_director.start_grassland_match(_active_map_def, mode, seed_val)
+		if not lan_roster.is_empty():
+			match_director.start_lan_match(_active_map_def, mode, seed_val, lan_roster, lan_is_host)
+		else:
+			match_director.start_grassland_match(_active_map_def, mode, seed_val)
 	elif spawner != null:
 		spawner.bind_streamed_world(_active_streamer)
 

@@ -142,6 +142,10 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Start New Match"
 
+[node name="LanBtn" type="Button" parent="Panel/Margin/VBox/ActionsRow"]
+layout_mode = 2
+text = "LAN Lobby [F10]"
+
 [node name="CloseBtn" type="Button" parent="Panel/Margin/VBox/ActionsRow"]
 layout_mode = 2
 text = "Resume [F9]"

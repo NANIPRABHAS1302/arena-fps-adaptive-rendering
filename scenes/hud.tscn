@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_overlay.gd" id="2_inv_overlay"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/ui/vehicle_hud_widget.gd" id="7_vehicle_hud"]
 [ext_resource type="Script" path="res://scripts/ui/match_hud_widget.gd" id="8_match_hud"]
 [ext_resource type="PackedScene" path="res://scenes/match_overlay.tscn" id="9_match_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/lan_lobby_overlay.tscn" id="10_lan_lobby"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.08, 0.11, 0.78)
@@ -1081,3 +1082,5 @@ theme_override_constants/separation = 3
 [node name="TacticalShopOverlay" parent="Root" instance=ExtResource("5_shop_overlay")]
 
 [node name="MatchOverlay" parent="Root" instance=ExtResource("9_match_overlay")]
+
+[node name="LANLobbyOverlay" parent="Root" instance=ExtResource("10_lan_lobby")]

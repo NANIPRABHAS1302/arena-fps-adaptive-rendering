@@ -47,6 +47,15 @@ static func apply_weapon_hit(collider: Object, hit_position: Vector3, base_damag
 		var score: int = bot.take_damage(final_dmg, "You", 0)
 		dispatch_hit_damage(bot.callsign, final_dmg, is_hs)
 		return {"is_combat": true, "score": score, "is_headshot": is_hs}
+	if collider is RemotePlayer:
+		var remote: RemotePlayer = collider as RemotePlayer
+		if remote.is_ally:
+			return {"is_combat": false, "score": 0, "is_headshot": false}
+		var is_hs: bool = (hit_position.y - remote.global_position.y) >= 1.28
+		var final_dmg: float = compute_weapon_damage(base_damage, is_hs)
+		remote.take_damage(final_dmg, is_hs)
+		dispatch_hit_damage(remote.callsign, final_dmg, is_hs)
+		return {"is_combat": true, "score": 0, "is_headshot": is_hs}
 	if collider is VehicleBase:
 		var score: int = (collider as VehicleBase).take_damage(base_damage)
 		return {"is_combat": true, "score": score, "is_headshot": false}
