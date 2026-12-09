@@ -28,6 +28,7 @@ var _environment: Environment = null
 var _rain_particles: GPUParticles3D = null
 var _current_preset: String = PRESET_CLEAR
 var _particle_ratio: float = 1.0
+var _is_active: bool = true
 
 
 ## Resolves scene environment references, builds the GPU rain emitter, and applies `initial_preset`.
@@ -43,6 +44,8 @@ func _ready() -> void:
 
 ## Cycles through CLEAR -> RAIN -> FOG when the F4 debug hotkey is pressed.
 func _unhandled_input(event: InputEvent) -> void:
+	if not _is_active:
+		return
 	if event is InputEventKey:
 		var key_event: InputEventKey = event as InputEventKey
 		if key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_F4:
@@ -51,7 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Keeps the GPU rain emitter centered above the active camera when RAIN is enabled.
 func _process(_delta: float) -> void:
-	if _rain_particles == null or not _rain_particles.visible or _follow_target == null:
+	if not _is_active or _rain_particles == null or not _rain_particles.visible or _follow_target == null:
 		return
 	var target_pos: Vector3 = _follow_target.global_position
 	_rain_particles.global_position = Vector3(
@@ -76,6 +79,35 @@ func set_preset(preset_name: String) -> void:
 		_apply_fog_preset()
 
 	preset_changed.emit(_current_preset)
+	EventBus.emit_environment_preset(_current_preset)
+
+
+## Updates the camera/player node followed by the GPU rain emitter.
+func set_follow_target(target: Node3D) -> void:
+	_follow_target = target
+
+
+## Rebinds WorldEnvironment, DirectionalLight3D, and optional follow target dynamically.
+func rebind_scene_nodes(
+	world_env: WorldEnvironment,
+	sun_light: DirectionalLight3D,
+	follow_target: Node3D = null
+) -> void:
+	_world_env = world_env
+	_sun_light = sun_light
+	if follow_target != null:
+		_follow_target = follow_target
+	_init_environment_and_sky()
+	set_preset(_current_preset)
+
+
+## Enables or disables input handling and rain emission for this manager.
+func set_active(active: bool) -> void:
+	_is_active = active
+	if not active:
+		_set_rain_active(false)
+	else:
+		set_preset(_current_preset)
 
 
 ## Cycles to the next benchmark preset in order: CLEAR -> RAIN -> FOG -> CLEAR.

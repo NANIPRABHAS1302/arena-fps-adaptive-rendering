@@ -182,6 +182,10 @@ func take_damage(amount: int) -> void:
 		died.emit()
 		EventBus.player_died.emit("local_player")
 
+## Updates the player's respawn transform (called when switching maps).
+func set_spawn_transform(new_transform: Transform3D) -> void:
+	_spawn_transform = new_transform
+
 ## Restores spawn position, posture, camera orientation, inventory, armor, and HP.
 func respawn() -> void:
 	global_transform = _spawn_transform

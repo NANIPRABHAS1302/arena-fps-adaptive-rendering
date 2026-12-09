@@ -134,7 +134,7 @@ script = ExtResource("4_camera_rig")
 current = true
 fov = 75.0
 near = 0.05
-far = 250.0
+far = 900.0
 
 [node name="WeaponMount" type="Node3D" parent="CameraRig/FirstPersonCamera"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.22, -0.45)
@@ -170,4 +170,4 @@ margin = 0.25
 [node name="ThirdPersonCamera" type="Camera3D" parent="CameraRig/ThirdPersonSpringArm"]
 fov = 75.0
 near = 0.05
-far = 250.0
+far = 900.0

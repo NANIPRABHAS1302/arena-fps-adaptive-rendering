@@ -1,34 +1,33 @@
 [gd_scene load_steps=7 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1_arena"]
-[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
-[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
-[ext_resource type="Script" path="res://scripts/enemy/spawner.gd" id="4_spawner"]
-[ext_resource type="Script" path="res://scripts/arena/environment_manager.gd" id="5_env_mgr"]
-[ext_resource type="Script" path="res://scripts/core/game_bootstrap.gd" id="6_bootstrap"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud"]
+[ext_resource type="Script" path="res://scripts/enemy/spawner.gd" id="3_spawner"]
+[ext_resource type="Script" path="res://scripts/arena/environment_manager.gd" id="4_env_mgr"]
+[ext_resource type="Script" path="res://scripts/core/game_bootstrap.gd" id="5_bootstrap"]
+[ext_resource type="Script" path="res://scripts/world/map_controller.gd" id="6_map_ctrl"]
 
 [node name="Main" type="Node3D"]
+script = ExtResource("6_map_ctrl")
+start_in_grassland = true
 
 [node name="GameBootstrap" type="Node" parent="."]
-script = ExtResource("6_bootstrap")
+script = ExtResource("5_bootstrap")
 
-[node name="Arena" parent="." instance=ExtResource("1_arena")]
+[node name="ActiveMapHost" type="Node3D" parent="."]
 
-[node name="Player" parent="." instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 13)
+[node name="Player" parent="." instance=ExtResource("1_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 12)
 
 [node name="EnvironmentManager" type="Node3D" parent="."]
-script = ExtResource("5_env_mgr")
-world_environment_path = NodePath("../Arena/WorldEnvironment")
-directional_light_path = NodePath("../Arena/DirectionalLight3D")
+script = ExtResource("4_env_mgr")
 follow_target_path = NodePath("../Player/CameraRig")
 
 [node name="EnemySpawner" type="Node3D" parent="."]
-script = ExtResource("4_spawner")
+script = ExtResource("3_spawner")
 player_path = NodePath("../Player")
-spawn_points_container_path = NodePath("../Arena/SpawnPoints")
 
-[node name="HUD" parent="." instance=ExtResource("3_hud")]
+[node name="HUD" parent="." instance=ExtResource("2_hud")]
 player_path = NodePath("../Player")
 weapon_path = NodePath("../Player/CameraRig/FirstPersonCamera/WeaponMount")
 spawner_path = NodePath("../EnemySpawner")

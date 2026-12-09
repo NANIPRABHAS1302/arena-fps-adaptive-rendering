@@ -30,6 +30,10 @@ signal inventory_overlay_toggled(is_open: bool)
 
 # World & Environment
 signal environment_preset_changed(preset_name: String)
+signal map_changed(map_id: String, display_name: String)
+signal world_cell_loaded(cell_coords: Vector2i, active_cell_count: int)
+signal world_cell_unloaded(cell_coords: Vector2i, active_cell_count: int)
+signal player_cell_changed(cell_coords: Vector2i, active_cell_count: int)
 
 # Client-Side Adaptive Rendering & Research Telemetry (never authoritative for gameplay)
 signal frame_metrics_updated(avg_frame_ms: float, avg_fps: float, low_1pct_fps: float)
@@ -94,6 +98,26 @@ func emit_interact_prompt(prompt_text: String) -> void:
 ## Emits an environment weather/lighting preset change notification.
 func emit_environment_preset(preset_name: String) -> void:
 	environment_preset_changed.emit(preset_name)
+
+
+## Emits an active map switch notification (`map_id`, human-readable `display_name`).
+func emit_map_changed(map_id: String, display_name: String) -> void:
+	map_changed.emit(map_id, display_name)
+
+
+## Emits a notification when a streamed WorldCell finishes loading.
+func emit_world_cell_loaded(cell_coords: Vector2i, active_cell_count: int) -> void:
+	world_cell_loaded.emit(cell_coords, active_cell_count)
+
+
+## Emits a notification when a streamed WorldCell is unloaded outside hysteresis range.
+func emit_world_cell_unloaded(cell_coords: Vector2i, active_cell_count: int) -> void:
+	world_cell_unloaded.emit(cell_coords, active_cell_count)
+
+
+## Emits a notification when the tracked player crosses into a new WorldCell.
+func emit_player_cell_changed(cell_coords: Vector2i, active_cell_count: int) -> void:
+	player_cell_changed.emit(cell_coords, active_cell_count)
 
 
 ## Emits client-side frame timing metrics for HUD or adaptive-rendering listeners.

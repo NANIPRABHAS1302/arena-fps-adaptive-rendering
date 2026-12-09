@@ -38,6 +38,7 @@ extends CanvasLayer
 @onready var crosshair_right: ColorRect = $Root/Crosshair/RightBar
 @onready var death_overlay: ColorRect = $Root/DeathOverlay
 @onready var inventory_overlay: InventoryOverlay = $Root/InventoryOverlay
+@onready var minimap_widget: MinimapWidget = $Root/MinimapPanel
 
 var _base_crosshair_gap: float = 5.8
 var _current_crosshair_gap: float = 5.8
@@ -107,6 +108,8 @@ func bind_sources(
 			update_active_slot(player.inventory.get_active_slot(), player.inventory.get_active_weapon())
 			update_attachments(player.inventory.get_active_slot(), player.inventory.get_active_attachment_summary())
 			inventory_overlay.bind(player, player.inventory)
+		if minimap_widget != null:
+			minimap_widget.bind_player(player)
 
 	if weapon != null:
 		weapon.weapon_changed.connect(update_weapon)
@@ -256,6 +259,8 @@ func _connect_event_bus() -> void:
 		EventBus.ads_state_changed.connect(update_ads_state)
 	if not EventBus.damage_dealt.is_connected(on_damage_dealt):
 		EventBus.damage_dealt.connect(on_damage_dealt)
+	if not EventBus.environment_preset_changed.is_connected(update_environment_preset):
+		EventBus.environment_preset_changed.connect(update_environment_preset)
 
 func _refresh_stance_labels() -> void:
 	stance_label.text = "%s [V]  |  %s [C]" % [_view_mode_name, _posture_name]

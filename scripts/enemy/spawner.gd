@@ -18,6 +18,7 @@ const MAX_ACTIVE_ENEMIES: int = 30
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _player: PlayerController = null
+var _world_streamer: WorldStreamer = null
 var _spawn_points: Array[Marker3D] = []
 var _active_enemies: Array[EnemyUnit] = []
 var _pending_archetypes: Array[int] = []
@@ -96,6 +97,24 @@ func set_spawning_paused(paused: bool) -> void:
 			enemy.set_combat_active(not paused)
 
 
+## Rebinds the spawner to static arena spawn markers and restarts Wave 1.
+func bind_static_spawn_points(container: Node) -> void:
+	_world_streamer = null
+	_spawn_points.clear()
+	if container != null:
+		for child: Node in container.get_children():
+			if child is Marker3D:
+				_spawn_points.append(child as Marker3D)
+	reset_waves()
+
+
+## Rebinds the spawner to pull dynamic markers from a streamed `WorldStreamer` and restarts Wave 1.
+func bind_streamed_world(streamer: WorldStreamer) -> void:
+	_world_streamer = streamer
+	_spawn_points.clear()
+	reset_waves()
+
+
 ## Returns the current wave number.
 func get_current_wave() -> int:
 	return _current_wave
@@ -144,7 +163,12 @@ func _build_wave_queue(wave_number: int) -> Array[int]:
 
 
 func _spawn_next_from_queue() -> void:
-	if enemy_scene == null or _spawn_points.is_empty() or _pending_archetypes.is_empty():
+	var candidates: Array[Marker3D] = (
+		_world_streamer.get_nearby_spawn_markers()
+		if _world_streamer != null and is_instance_valid(_world_streamer)
+		else _spawn_points
+	)
+	if enemy_scene == null or candidates.is_empty() or _pending_archetypes.is_empty():
 		return
 	if _active_enemies.size() >= MAX_ACTIVE_ENEMIES:
 		return
@@ -153,8 +177,8 @@ func _spawn_next_from_queue() -> void:
 	var chosen_arch: EnemyUnit.Archetype = (
 		EnemyUnit.Archetype.DRONE if arch_val == EnemyUnit.Archetype.DRONE else EnemyUnit.Archetype.RUSHER
 	)
-	var spawn_idx: int = _rng.randi_range(0, _spawn_points.size() - 1)
-	var marker: Marker3D = _spawn_points[spawn_idx]
+	var spawn_idx: int = _rng.randi_range(0, candidates.size() - 1)
+	var marker: Marker3D = candidates[spawn_idx]
 
 	var enemy: EnemyUnit = enemy_scene.instantiate() as EnemyUnit
 	if enemy == null:
@@ -162,7 +186,7 @@ func _spawn_next_from_queue() -> void:
 
 	var jitter_x: float = _rng.randf_range(-0.9, 0.9)
 	var jitter_z: float = _rng.randf_range(-0.9, 0.9)
-	var spawn_y: float = 2.6 if chosen_arch == EnemyUnit.Archetype.DRONE else 0.1
+	var spawn_y: float = marker.global_position.y + (2.6 if chosen_arch == EnemyUnit.Archetype.DRONE else 0.15)
 	var strafe_sign: float = -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
 	var health_scale: float = 1.0 + float(_current_wave - 1) * 0.08
 

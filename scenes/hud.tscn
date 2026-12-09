@@ -1,7 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_overlay.gd" id="2_inv_overlay"]
+[ext_resource type="Script" path="res://scripts/ui/minimap_widget.gd" id="3_minimap"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.08, 0.11, 0.78)
@@ -157,6 +158,73 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.62, 0.45, 1)
 theme_override_font_sizes/font_size = 16
 text = "ALIVE 0 / 30"
+
+[node name="MinimapPanel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -212.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 242.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+script = ExtResource("3_minimap")
+
+[node name="Margin" type="MarginContainer" parent="Root/MinimapPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Root/MinimapPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="Root/MinimapPanel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MapNameLabel" type="Label" parent="Root/MinimapPanel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Map 01: Grassland"
+
+[node name="ToggleHint" type="Label" parent="Root/MinimapPanel/Margin/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.72, 0.86, 1)
+theme_override_font_sizes/font_size = 11
+text = "[F8]"
+
+[node name="GridCanvas" type="Control" parent="Root/MinimapPanel/Margin/VBox"]
+custom_minimum_size = Vector2(174, 126)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CompassLabel" type="Label" parent="Root/MinimapPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.48, 1)
+theme_override_font_sizes/font_size = 12
+text = "HDG: N  (000°)"
+
+[node name="CoordsLabel" type="Label" parent="Root/MinimapPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "X: +0 m   Z: +12 m"
+
+[node name="CellLabel" type="Label" parent="Root/MinimapPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.9, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Cell [4, 4]  |  25 loaded"
 
 [node name="StatsPanel" type="PanelContainer" parent="Root"]
 layout_mode = 1

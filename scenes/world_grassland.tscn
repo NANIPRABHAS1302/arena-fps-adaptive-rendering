@@ -1,0 +1,45 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_streamer.gd" id="1_streamer"]
+[ext_resource type="Script" path="res://scripts/arena/environment_manager.gd" id="2_env_mgr"]
+[ext_resource type="Script" path="res://scripts/world/map_definition.gd" id="3_map_def"]
+
+[sub_resource type="Environment" id="Environment_grassland"]
+background_mode = 2
+tonemap_mode = 3
+ambient_light_source = 3
+ambient_light_energy = 0.6
+
+[sub_resource type="Resource" id="Resource_grassland_def"]
+script = ExtResource("3_map_def")
+map_id = "map_01_grassland"
+display_name = "Map 01: Grassland"
+is_streamed = true
+world_size_m = 2048.0
+cell_size_m = 256.0
+stream_radius_cells = 2
+world_seed = 1337
+default_environment_preset = "CLEAR"
+
+[node name="WorldGrassland" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_grassland")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.848048, -0.37471, 0.37471, 0, 0.707107, 0.707107, -0.529919, -0.599661, 0.599661, 0, 32, 0)
+light_color = Color(1, 0.95, 0.88, 1)
+light_energy = 1.25
+shadow_enabled = true
+directional_shadow_max_distance = 160.0
+
+[node name="WorldStreamer" type="Node3D" parent="."]
+script = ExtResource("1_streamer")
+map_definition = SubResource("Resource_grassland_def")
+max_cell_builds_per_frame = 1
+
+[node name="EnvironmentManager" type="Node3D" parent="."]
+script = ExtResource("2_env_mgr")
+world_environment_path = NodePath("../WorldEnvironment")
+directional_light_path = NodePath("../DirectionalLight3D")
+initial_preset = "CLEAR"
