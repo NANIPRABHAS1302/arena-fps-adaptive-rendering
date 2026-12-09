@@ -1,0 +1,130 @@
+class_name PlayerController
+extends CharacterBody3D
+## First-person character controller with smooth captured-mouse look,
+## WASD movement, sprint multiplier, jumping, and gravity.
+
+@export_group("Movement")
+@export var walk_speed: float = 6.5
+@export var sprint_multiplier: float = 1.6
+@export var jump_velocity: float = 5.2
+@export var ground_acceleration: float = 14.0
+@export var ground_deceleration: float = 16.0
+@export var air_acceleration: float = 4.0
+@export var gravity_multiplier: float = 1.2
+
+@export_group("Camera Look")
+@export var mouse_sensitivity: float = 0.0022
+@export var mouse_smooth_speed: float = 28.0
+@export_range(10.0, 89.5, 0.5) var max_pitch_degrees: float = 89.0
+
+@onready var eye_pivot: Node3D = $Eye
+@onready var camera: Camera3D = $Eye/Camera3D
+
+var _base_gravity: float = 9.8
+var _target_yaw: float = 0.0
+var _target_pitch: float = 0.0
+var _current_yaw: float = 0.0
+var _current_pitch: float = 0.0
+var _is_sprinting: bool = false
+
+
+## Initializes gravity, initial camera orientation, and captures the mouse cursor.
+func _ready() -> void:
+	var default_gravity: Variant = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+	_base_gravity = float(default_gravity)
+	_target_yaw = rotation.y
+	_current_yaw = rotation.y
+	_target_pitch = eye_pivot.rotation.x
+	_current_pitch = eye_pivot.rotation.x
+	set_mouse_captured(true)
+
+
+## Handles mouse look motion and cursor capture/release toggling.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		set_mouse_captured(false)
+		return
+
+	if event is InputEventMouseButton:
+		var mouse_button_event: InputEventMouseButton = event as InputEventMouseButton
+		if mouse_button_event.pressed and mouse_button_event.button_index == MOUSE_BUTTON_LEFT:
+			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+				set_mouse_captured(true)
+				return
+
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var motion_event: InputEventMouseMotion = event as InputEventMouseMotion
+		_accumulate_look_delta(motion_event.relative)
+
+
+## Smoothly interpolates yaw and pitch each render frame for responsive mouse look.
+func _process(delta: float) -> void:
+	var blend: float = 1.0 - exp(-mouse_smooth_speed * delta)
+	_current_yaw = lerpf(_current_yaw, _target_yaw, blend)
+	_current_pitch = lerpf(_current_pitch, _target_pitch, blend)
+	rotation.y = _current_yaw
+	eye_pivot.rotation.x = _current_pitch
+
+
+## Applies gravity, jumping, sprinting, and horizontal movement each physics tick.
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= _base_gravity * gravity_multiplier * delta
+	elif Input.is_action_just_pressed(&"jump"):
+		velocity.y = jump_velocity
+
+	var input_dir: Vector2 = Input.get_vector(
+		&"move_left",
+		&"move_right",
+		&"move_forward",
+		&"move_back"
+	)
+	var move_dir: Vector3 = (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
+
+	var wants_sprint: bool = Input.is_action_pressed(&"sprint") and move_dir.length_squared() > 0.0
+	_is_sprinting = wants_sprint and is_on_floor()
+
+	var target_speed: float = get_target_speed(wants_sprint)
+	var target_velocity: Vector3 = move_dir * target_speed
+
+	var accel: float = _select_horizontal_acceleration(move_dir)
+	var horizontal_blend: float = clampf(accel * delta, 0.0, 1.0)
+	velocity.x = lerpf(velocity.x, target_velocity.x, horizontal_blend)
+	velocity.z = lerpf(velocity.z, target_velocity.z, horizontal_blend)
+
+	move_and_slide()
+
+
+## Captures or releases the mouse cursor depending on the requested state.
+func set_mouse_captured(captured: bool) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+
+
+## Returns the target horizontal speed in meters per second based on sprint state.
+func get_target_speed(sprinting: bool) -> float:
+	if sprinting:
+		return walk_speed * sprint_multiplier
+	return walk_speed
+
+
+## Returns true while the player is actively sprinting on the ground.
+func is_sprinting() -> bool:
+	return _is_sprinting
+
+
+func _accumulate_look_delta(relative_motion: Vector2) -> void:
+	_target_yaw -= relative_motion.x * mouse_sensitivity
+	var max_pitch_rad: float = deg_to_rad(max_pitch_degrees)
+	_target_pitch = clampf(
+		_target_pitch - relative_motion.y * mouse_sensitivity,
+		-max_pitch_rad,
+		max_pitch_rad
+	)
+
+
+func _select_horizontal_acceleration(move_dir: Vector3) -> float:
+	if not is_on_floor():
+		return air_acceleration
+	if move_dir.length_squared() > 0.0:
+		return ground_acceleration
+	return ground_deceleration
