@@ -53,3 +53,47 @@ static func create_tactical_suv() -> VehicleConfig:
 	cfg.max_fuel = 100.0
 	cfg.fuel_burn_per_sec = 0.85
 	return cfg
+
+
+## Factory creating the M11 2-wheel Tactical Dirt Bike configuration.
+static func create_motorcycle() -> VehicleConfig:
+	var cfg: VehicleConfig = VehicleConfig.new()
+	cfg.vehicle_id = "tactical_bike"
+	cfg.display_name = "Tactical Dirt Bike"
+	cfg.physics_family = PhysicsFamily.GROUND_2W
+	cfg.seat_count = 2
+	cfg.max_speed_kmh = 122.0
+	cfg.max_reverse_kmh = 16.0
+	cfg.engine_force = 3600.0
+	cfg.brake_force = 4400.0
+	cfg.max_steer_degrees = 32.0
+	cfg.steer_speed = 8.5
+	cfg.suspension_rest_length = 0.54
+	cfg.wheel_radius = 0.36
+	cfg.suspension_stiffness = 11500.0
+	cfg.suspension_damping = 1450.0
+	cfg.max_suspension_force = 9500.0
+	cfg.lateral_grip = 8.2
+	cfg.handbrake_grip = 1.6
+	cfg.max_health = 240.0
+	cfg.max_fuel = 100.0
+	cfg.fuel_burn_per_sec = 0.65
+	return cfg
+
+
+## Factory creating the M11 Light Scout Helicopter / VTOL configuration.
+static func create_helicopter() -> VehicleConfig:
+	var cfg: VehicleConfig = VehicleConfig.new()
+	cfg.vehicle_id = "scout_helicopter"
+	cfg.display_name = "Scout Helicopter"
+	cfg.physics_family = PhysicsFamily.AIRCRAFT
+	cfg.seat_count = 4
+	cfg.max_speed_kmh = 138.0
+	cfg.max_reverse_kmh = 45.0
+	cfg.engine_force = 19500.0
+	cfg.brake_force = 12000.0
+	cfg.max_steer_degrees = 24.0
+	cfg.max_health = 520.0
+	cfg.max_fuel = 100.0
+	cfg.fuel_burn_per_sec = 1.15
+	return cfg

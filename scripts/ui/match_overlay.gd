@@ -11,6 +11,7 @@ extends Control
 @onready var solo_btn: Button = $Panel/Margin/VBox/ModeRow/SoloBtn
 @onready var duo_btn: Button = $Panel/Margin/VBox/ModeRow/DuoBtn
 @onready var squad_btn: Button = $Panel/Margin/VBox/ModeRow/SquadBtn
+@onready var map_option: OptionButton = get_node_or_null("Panel/Margin/VBox/SeedRow/MapOption") as OptionButton
 @onready var seed_spin: SpinBox = $Panel/Margin/VBox/SeedRow/SeedSpin
 @onready var start_btn: Button = $Panel/Margin/VBox/ActionsRow/StartBtn
 @onready var lan_btn: Button = get_node_or_null("Panel/Margin/VBox/ActionsRow/LanBtn") as Button
@@ -32,6 +33,10 @@ func _ready() -> void:
 		duo_btn.pressed.connect(func() -> void: _select_mode(MatchRules.TeamMode.DUO))
 	if squad_btn != null:
 		squad_btn.pressed.connect(func() -> void: _select_mode(MatchRules.TeamMode.SQUAD))
+	if map_option != null and map_option.item_count == 0:
+		var labels: Array[String] = BiomePresets.get_all_labels()
+		for i: int in range(labels.size()):
+			map_option.add_item(labels[i], i)
 	if start_btn != null:
 		start_btn.pressed.connect(_on_start_pressed)
 	if lan_btn != null:
@@ -87,9 +92,16 @@ func _refresh_mode_buttons() -> void:
 
 func _on_start_pressed() -> void:
 	var seed_val: int = int(seed_spin.value) if seed_spin != null else 42
+	var ids: Array[String] = BiomePresets.get_all_ids()
+	var map_idx: int = map_option.selected if (map_option != null and map_option.selected >= 0) else 0
+	var chosen_map: String = ids[clampi(map_idx, 0, ids.size() - 1)]
 	_is_post_match = false
 	set_overlay_open(false)
-	EventBus.emit_match_restart(int(_selected_mode), seed_val)
+	var main_ctrl: MapController = get_tree().current_scene as MapController
+	if main_ctrl != null:
+		main_ctrl.select_map_and_start(chosen_map, _selected_mode, seed_val)
+	else:
+		EventBus.emit_match_restart(int(_selected_mode), seed_val)
 
 
 func _on_lan_pressed() -> void:

@@ -17,14 +17,17 @@ static var _canopy_mesh: CylinderMesh = null
 static var _boulder_mesh: SphereMesh = null
 static var _wall_mat: StandardMaterial3D = null
 static var _cover_mat: StandardMaterial3D = null
+static var _cached_biome_id: String = ""
 
 
-## Builds shared low-poly meshes and materials once across all streamed cells.
-static func ensure_shared_assets() -> void:
-	if _trunk_mesh != null:
+## Builds or updates shared low-poly meshes and materials to match `map_def`'s biome palette.
+static func ensure_shared_assets(map_def: MapDefinition = null) -> void:
+	var biome_id: String = map_def.map_id if map_def != null else "default"
+	if _trunk_mesh != null and _cached_biome_id == biome_id:
 		return
+	_cached_biome_id = biome_id
 	var trunk_mat: StandardMaterial3D = StandardMaterial3D.new()
-	trunk_mat.albedo_color = Color(0.32, 0.22, 0.14, 1.0)
+	trunk_mat.albedo_color = map_def.trunk_color if map_def != null else Color(0.32, 0.22, 0.14, 1.0)
 	trunk_mat.roughness = 0.92
 	_trunk_mesh = CylinderMesh.new()
 	_trunk_mesh.top_radius = 0.22
@@ -35,7 +38,7 @@ static func ensure_shared_assets() -> void:
 	_trunk_mesh.material = trunk_mat
 
 	var canopy_mat: StandardMaterial3D = StandardMaterial3D.new()
-	canopy_mat.albedo_color = Color(0.16, 0.38, 0.17, 1.0)
+	canopy_mat.albedo_color = map_def.foliage_color if map_def != null else Color(0.16, 0.38, 0.17, 1.0)
 	canopy_mat.roughness = 0.88
 	_canopy_mesh = CylinderMesh.new()
 	_canopy_mesh.top_radius = 0.18
@@ -46,7 +49,7 @@ static func ensure_shared_assets() -> void:
 	_canopy_mesh.material = canopy_mat
 
 	var rock_mat: StandardMaterial3D = StandardMaterial3D.new()
-	rock_mat.albedo_color = Color(0.42, 0.43, 0.45, 1.0)
+	rock_mat.albedo_color = map_def.rock_color if map_def != null else Color(0.42, 0.43, 0.45, 1.0)
 	rock_mat.roughness = 0.94
 	_boulder_mesh = SphereMesh.new()
 	_boulder_mesh.radius = 1.25
@@ -56,11 +59,11 @@ static func ensure_shared_assets() -> void:
 	_boulder_mesh.material = rock_mat
 
 	_wall_mat = StandardMaterial3D.new()
-	_wall_mat.albedo_color = Color(0.54, 0.52, 0.48, 1.0)
+	_wall_mat.albedo_color = map_def.wall_color if map_def != null else Color(0.54, 0.52, 0.48, 1.0)
 	_wall_mat.roughness = 0.86
 
 	_cover_mat = StandardMaterial3D.new()
-	_cover_mat.albedo_color = Color(0.36, 0.39, 0.42, 1.0)
+	_cover_mat.albedo_color = map_def.cover_color if map_def != null else Color(0.36, 0.39, 0.42, 1.0)
 	_cover_mat.roughness = 0.78
 
 
@@ -73,7 +76,7 @@ static func populate_outposts(
 	rng: RandomNumberGenerator,
 	out_spawn_markers: Array[Marker3D]
 ) -> int:
-	ensure_shared_assets()
+	ensure_shared_assets(map_def)
 	var est_tris: int = 0
 	var margin: float = 34.0
 	var span: float = map_def.cell_size_m - margin * 2.0
@@ -107,7 +110,7 @@ static func populate_foliage_and_rocks(
 	map_def: MapDefinition,
 	rng: RandomNumberGenerator
 ) -> int:
-	ensure_shared_assets()
+	ensure_shared_assets(map_def)
 	var trunk_xforms: Array[Transform3D] = []
 	var canopy_xforms: Array[Transform3D] = []
 	var boulder_xforms: Array[Transform3D] = []

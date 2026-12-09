@@ -41,10 +41,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -280.0
-offset_top = -175.0
-offset_right = 280.0
-offset_bottom = 175.0
+offset_left = -290.0
+offset_top = -195.0
+offset_right = 290.0
+offset_bottom = 195.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_match_panel")
@@ -119,14 +119,24 @@ layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
+[node name="MapLabel" type="Label" parent="Panel/Margin/VBox/SeedRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "Map:"
+
+[node name="MapOption" type="OptionButton" parent="Panel/Margin/VBox/SeedRow"]
+custom_minimum_size = Vector2(185, 0)
+layout_mode = 2
+
 [node name="SeedLabel" type="Label" parent="Panel/Margin/VBox/SeedRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.9, 0.96, 1)
-theme_override_font_sizes/font_size = 14
-text = "Deterministic Match Seed:"
+theme_override_font_sizes/font_size = 13
+text = "Seed:"
 
 [node name="SeedSpin" type="SpinBox" parent="Panel/Margin/VBox/SeedRow"]
-custom_minimum_size = Vector2(110, 0)
+custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 min_value = 1.0
 max_value = 99999.0

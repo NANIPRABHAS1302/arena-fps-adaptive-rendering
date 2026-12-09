@@ -18,15 +18,23 @@ extends Resource
 @export var road_color: Color = Color(0.28, 0.27, 0.25, 1.0)
 @export var sand_color: Color = Color(0.64, 0.58, 0.42, 1.0)
 @export var water_color: Color = Color(0.14, 0.42, 0.56, 0.82)
+@export var has_water: bool = true
+@export var is_water_frozen: bool = false
+@export var terrain_amplitude: float = 1.0
 @export var water_level: float = -1.2
 @export var lake_center: Vector2 = Vector2(140.0, -140.0)
 @export var lake_radius: float = 78.0
 @export var road_half_width: float = 6.5
 
-@export_group("Prop Density Per Cell")
+@export_group("Prop Palette & Density")
+@export var foliage_color: Color = Color(0.16, 0.38, 0.17, 1.0)
+@export var trunk_color: Color = Color(0.32, 0.22, 0.14, 1.0)
+@export var rock_color: Color = Color(0.42, 0.43, 0.45, 1.0)
+@export var wall_color: Color = Color(0.54, 0.52, 0.48, 1.0)
+@export var cover_color: Color = Color(0.36, 0.39, 0.42, 1.0)
 @export_range(0, 48, 1) var trees_per_cell: int = 20
 @export_range(0, 32, 1) var boulders_per_cell: int = 12
-@export_range(0, 3, 1) var outposts_per_cell: int = 1
+@export_range(0, 4, 1) var outposts_per_cell: int = 1
 
 
 ## Returns the number of cells along each axis (e.g., `8` for `2048 m / 256 m`).
@@ -79,9 +87,9 @@ func sample_height(world_x: float, world_z: float) -> float:
 	var phase_x: float = float(world_seed % 97) * 0.13
 	var phase_z: float = float((world_seed * 3) % 89) * 0.17
 	var h: float = 0.0
-	h += sin(world_x * 0.0085 + phase_x) * cos(world_z * 0.0085 + phase_z) * 4.8
-	h += sin((world_x + world_z) * 0.017 + phase_z) * 1.9
-	h += cos((world_x * 0.031 - world_z * 0.027) + phase_x) * 0.75
+	h += sin(world_x * 0.0085 + phase_x) * cos(world_z * 0.0085 + phase_z) * 4.8 * terrain_amplitude
+	h += sin((world_x + world_z) * 0.017 + phase_z) * 1.9 * terrain_amplitude
+	h += cos((world_x * 0.031 - world_z * 0.027) + phase_x) * 0.75 * terrain_amplitude
 
 	# Smoothly flatten primary N-S and E-W roads for clear sightlines and traversal.
 	var road_dist: float = minf(absf(world_x), absf(world_z))

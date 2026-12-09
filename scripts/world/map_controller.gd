@@ -20,6 +20,7 @@ const ARENA_SCENE: PackedScene = preload("res://scenes/arena.tscn")
 var _active_map_node: Node3D = null
 var _active_streamer: WorldStreamer = null
 var _active_map_def: MapDefinition = null
+var _active_open_world_id: String = "map_01_grassland"
 var _is_grassland_active: bool = true
 
 
@@ -84,6 +85,15 @@ func start_lan_grassland_match(
 		EventBus.emit_map_changed(_active_map_def.map_id, _active_map_def.display_name)
 
 
+## Selects any of the 6 ARENA X biomes (`map_id`) and launches a match cleanly.
+func select_map_and_start(map_id: String, team_mode: MatchRules.TeamMode, seed_value: int) -> void:
+	if map_id == "map_06_classic_arena":
+		load_map(false)
+		return
+	_active_open_world_id = map_id
+	start_new_grassland_match(team_mode, seed_value)
+
+
 ## Returns the currently active `MapDefinition` resource.
 func get_active_map_definition() -> MapDefinition:
 	return _active_map_def
@@ -106,11 +116,9 @@ func _mount_grassland(
 	_active_map_node = world_node
 
 	_active_streamer = world_node.get_node_or_null("WorldStreamer") as WorldStreamer
-	_active_map_def = (
-		_active_streamer.get_map_definition()
-		if _active_streamer != null
-		else MapDefinition.create_grassland()
-	)
+	_active_map_def = BiomePresets.create_by_id(_active_open_world_id)
+	if _active_streamer != null:
+		_active_streamer.map_definition = _active_map_def
 
 	var peer_offset: float = 0.0
 	if not lan_roster.is_empty():
@@ -133,7 +141,7 @@ func _mount_grassland(
 
 	if _active_streamer != null:
 		_active_streamer.set_target(player)
-		_snap_vehicles_to_terrain(world_node)
+		VehicleSpawner.spawn_open_world_fleet(world_node, _active_streamer)
 
 	if arena_env_manager != null:
 		arena_env_manager.set_active(false)
@@ -224,20 +232,6 @@ func _place_player_at(spawn_xform: Transform3D) -> void:
 	player.velocity = Vector3.ZERO
 	if player.camera_rig != null:
 		player.camera_rig.reset_look(0.0)
-
-
-func _snap_vehicles_to_terrain(world_node: Node3D) -> void:
-	var vehicles_root: Node = world_node.get_node_or_null("Vehicles")
-	if vehicles_root == null or _active_streamer == null:
-		return
-	for child: Node in vehicles_root.get_children():
-		if child is VehicleBase:
-			var veh: VehicleBase = child as VehicleBase
-			var p: Vector3 = veh.global_position
-			var gy: float = _active_streamer.sample_ground_height(p.x, p.z)
-			veh.global_position = Vector3(p.x, gy + 0.95, p.z)
-			veh.linear_velocity = Vector3.ZERO
-			veh.angular_velocity = Vector3.ZERO
 
 
 func _clear_active_map() -> void:

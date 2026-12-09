@@ -8,6 +8,7 @@ const TERRAIN_SUBDIVISIONS: int = 12
 
 static var _terrain_material: StandardMaterial3D = null
 static var _water_material: StandardMaterial3D = null
+static var _water_biome_id: String = ""
 
 var _cell_coords: Vector2i = Vector2i.ZERO
 var _map_def: MapDefinition = null
@@ -136,6 +137,8 @@ func _build_terrain_mesh(cell_origin: Vector3) -> int:
 
 
 func _build_water_plane_if_needed(cell_origin: Vector3) -> int:
+	if not _map_def.has_water:
+		return 0
 	var cell_rect: Rect2 = Rect2(
 		Vector2(cell_origin.x, cell_origin.z),
 		Vector2(_map_def.cell_size_m, _map_def.cell_size_m)
@@ -152,7 +155,7 @@ func _build_water_plane_if_needed(cell_origin: Vector3) -> int:
 	quad.material = _water_material
 
 	var water_mesh: MeshInstance3D = MeshInstance3D.new()
-	water_mesh.name = "LakeWater"
+	water_mesh.name = "FrozenIceSurface" if _map_def.is_water_frozen else "LakeWater"
 	water_mesh.mesh = quad
 	water_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water_mesh.position = Vector3(
@@ -161,6 +164,19 @@ func _build_water_plane_if_needed(cell_origin: Vector3) -> int:
 		_map_def.cell_size_m * 0.5
 	)
 	add_child(water_mesh)
+
+	if _map_def.is_water_frozen:
+		var ice_body: StaticBody3D = StaticBody3D.new()
+		ice_body.name = "IceCollider"
+		ice_body.collision_layer = 1
+		ice_body.collision_mask = 0
+		ice_body.position = Vector3(_map_def.cell_size_m * 0.5, _map_def.water_level - 0.15, _map_def.cell_size_m * 0.5)
+		var col: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(_map_def.cell_size_m, 0.3, _map_def.cell_size_m)
+		col.shape = box
+		ice_body.add_child(col)
+		_nav_region.add_child(ice_body)
 	return 2
 
 
@@ -187,9 +203,10 @@ static func _ensure_shared_materials(map_def: MapDefinition) -> void:
 		_terrain_material.vertex_color_use_as_albedo = true
 		_terrain_material.roughness = 0.92
 		_terrain_material.metallic = 0.0
-	if _water_material == null:
+	if _water_material == null or _water_biome_id != map_def.map_id:
+		_water_biome_id = map_def.map_id
 		_water_material = StandardMaterial3D.new()
 		_water_material.albedo_color = map_def.water_color
 		_water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_water_material.roughness = 0.14
-		_water_material.metallic = 0.18
+		_water_material.roughness = 0.08 if map_def.is_water_frozen else 0.14
+		_water_material.metallic = 0.25 if map_def.is_water_frozen else 0.18

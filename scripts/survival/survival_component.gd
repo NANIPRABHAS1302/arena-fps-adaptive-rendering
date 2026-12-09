@@ -133,7 +133,7 @@ func _step_water_and_oxygen(delta: float) -> void:
 
 	var in_water_zone: bool = false
 	var water_y: float = -9999.0
-	if _map_def != null and _map_def.is_streamed:
+	if _map_def != null and _map_def.is_streamed and _map_def.has_water and not _map_def.is_water_frozen:
 		var pos: Vector3 = _player.global_position
 		if _map_def.is_in_lake(pos.x, pos.z):
 			water_y = _map_def.water_level

@@ -72,11 +72,16 @@ func _process(_delta: float) -> void:
 		_player.velocity = _active_vehicle.linear_velocity
 		if _player.is_inventory_open():
 			_active_vehicle.set_drive_inputs(0.0, 0.0, true)
+			_active_vehicle.set_collective_input(0.0)
 		else:
 			var throttle: float = Input.get_axis(&"move_back", &"move_forward")
 			var steer: float = Input.get_axis(&"move_right", &"move_left")
-			var handbrake: bool = Input.is_action_pressed(&"jump")
-			_active_vehicle.set_drive_inputs(throttle, steer, handbrake)
+			if _active_vehicle.is_aircraft():
+				_active_vehicle.set_drive_inputs(throttle, steer, false)
+				_active_vehicle.set_collective_input(Input.get_axis(&"crouch", &"jump"))
+			else:
+				_active_vehicle.set_drive_inputs(throttle, steer, Input.is_action_pressed(&"jump"))
+				_active_vehicle.set_collective_input(0.0)
 		return
 
 	if _player.is_inventory_open():

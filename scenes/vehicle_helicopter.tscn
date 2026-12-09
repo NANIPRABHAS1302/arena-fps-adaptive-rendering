@@ -1,0 +1,164 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/aircraft_vtol.gd" id="1_heli"]
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle_config.gd" id="2_cfg"]
+
+[sub_resource type="Resource" id="Resource_heli_cfg"]
+script = ExtResource("2_cfg")
+vehicle_id = "scout_helicopter"
+display_name = "Scout Helicopter"
+physics_family = 2
+seat_count = 4
+max_speed_kmh = 138.0
+max_reverse_kmh = 45.0
+engine_force = 19500.0
+brake_force = 12000.0
+max_steer_degrees = 24.0
+max_health = 520.0
+max_fuel = 100.0
+fuel_burn_per_sec = 1.15
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hull"]
+size = Vector3(2.1, 1.55, 3.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_skids"]
+size = Vector3(2.2, 0.38, 3.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fuselage"]
+albedo_color = Color(0.22, 0.27, 0.32, 1)
+metallic = 0.48
+roughness = 0.44
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_accent"]
+albedo_color = Color(0.84, 0.56, 0.14, 1)
+metallic = 0.4
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glass"]
+albedo_color = Color(0.14, 0.34, 0.46, 0.85)
+metallic = 0.35
+roughness = 0.12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dark"]
+albedo_color = Color(0.12, 0.13, 0.15, 1)
+metallic = 0.8
+roughness = 0.36
+
+[sub_resource type="BoxMesh" id="BoxMesh_cabin"]
+material = SubResource("StandardMaterial3D_fuselage")
+size = Vector3(1.85, 1.38, 2.85)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cockpit"]
+material = SubResource("StandardMaterial3D_glass")
+size = Vector3(1.72, 0.92, 1.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tail"]
+material = SubResource("StandardMaterial3D_fuselage")
+size = Vector3(0.42, 0.46, 3.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fin"]
+material = SubResource("StandardMaterial3D_accent")
+size = Vector3(0.12, 1.15, 0.65)
+
+[sub_resource type="BoxMesh" id="BoxMesh_skid"]
+material = SubResource("StandardMaterial3D_dark")
+size = Vector3(0.14, 0.14, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_main_blade"]
+material = SubResource("StandardMaterial3D_dark")
+size = Vector3(7.4, 0.06, 0.26)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tail_blade"]
+material = SubResource("StandardMaterial3D_accent")
+size = Vector3(0.06, 1.35, 0.14)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_chase"]
+radius = 0.4
+
+[node name="ScoutHelicopter" type="RigidBody3D"]
+collision_layer = 1
+collision_mask = 1
+mass = 1150.0
+linear_damp = 0.45
+angular_damp = 3.2
+script = ExtResource("1_heli")
+config = SubResource("Resource_heli_cfg")
+
+[node name="HullCol" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, -0.1)
+shape = SubResource("BoxShape3D_hull")
+
+[node name="SkidsCol" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19, 0)
+shape = SubResource("BoxShape3D_skids")
+
+[node name="BodyVisual" type="Node3D" parent="."]
+
+[node name="Cabin" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -0.05)
+mesh = SubResource("BoxMesh_cabin")
+
+[node name="CockpitGlass" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, -1.35)
+mesh = SubResource("BoxMesh_cockpit")
+
+[node name="TailBoom" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.28, 3.1)
+mesh = SubResource("BoxMesh_tail")
+
+[node name="TailFin" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 4.95)
+mesh = SubResource("BoxMesh_fin")
+
+[node name="SkidL" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.12, 0)
+mesh = SubResource("BoxMesh_skid")
+
+[node name="SkidR" type="MeshInstance3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.12, 0)
+mesh = SubResource("BoxMesh_skid")
+
+[node name="MainRotorPivot" type="Node3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+
+[node name="BladeA" type="MeshInstance3D" parent="BodyVisual/MainRotorPivot"]
+mesh = SubResource("BoxMesh_main_blade")
+
+[node name="BladeB" type="MeshInstance3D" parent="BodyVisual/MainRotorPivot"]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0, 0, 0)
+mesh = SubResource("BoxMesh_main_blade")
+
+[node name="TailRotorPivot" type="Node3D" parent="BodyVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 1.65, 4.95)
+
+[node name="TailBlade" type="MeshInstance3D" parent="BodyVisual/TailRotorPivot"]
+mesh = SubResource("BoxMesh_tail_blade")
+
+[node name="SeatDriver" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.85, -0.55)
+
+[node name="ExitLeft" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.35, 0.2, -0.4)
+
+[node name="ExitRight" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.35, 0.2, -0.4)
+
+[node name="CockpitCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, -1.65)
+fov = 78.0
+near = 0.05
+far = 900.0
+
+[node name="ChasePivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0)
+
+[node name="ChaseSpringArm" type="SpringArm3D" parent="ChasePivot"]
+collision_mask = 1
+shape = SubResource("SphereShape3D_chase")
+spring_length = 9.5
+margin = 0.4
+
+[node name="ChaseCamera" type="Camera3D" parent="ChasePivot/ChaseSpringArm"]
+fov = 75.0
+near = 0.05
+far = 900.0

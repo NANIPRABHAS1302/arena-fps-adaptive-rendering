@@ -27,6 +27,7 @@ var _cam_pitch: float = -0.22
 var _throttle_input: float = 0.0
 var _steer_input: float = 0.0
 var _handbrake_input: bool = false
+var _collective_input: float = 0.0
 var _telemetry_acc: float = 0.0
 
 
@@ -95,10 +96,26 @@ func set_drive_inputs(throttle: float, steer: float, handbrake: bool) -> void:
 		_throttle_input = 0.0
 		_steer_input = 0.0
 		_handbrake_input = true
+		_collective_input = 0.0
 		return
 	_throttle_input = clampf(throttle, -1.0, 1.0)
 	_steer_input = clampf(steer, -1.0, 1.0)
 	_handbrake_input = handbrake
+
+
+## Feeds vertical collective lift (`-1` descend .. `+1` ascend) for `AIRCRAFT` vehicles.
+func set_collective_input(collective: float) -> void:
+	_collective_input = clampf(collective, -1.0, 1.0) if (_driver != null and not _is_destroyed) else 0.0
+
+
+## Returns true if this vehicle uses the `AIRCRAFT` flight physics family.
+func is_aircraft() -> bool:
+	return config != null and config.physics_family == VehicleConfig.PhysicsFamily.AIRCRAFT
+
+
+## Returns current altitude (meters above world Y=0) for aircraft telemetry display.
+func get_altitude_m() -> float:
+	return maxf(0.0, global_position.y)
 
 
 ## Accumulates mouse look delta into the driver chase/cockpit camera orbit.
