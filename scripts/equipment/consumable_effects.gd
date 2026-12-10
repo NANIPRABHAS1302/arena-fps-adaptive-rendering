@@ -104,11 +104,11 @@ func try_quick_heal() -> bool:
 	if _player == null or _inventory == null or _use_item != null:
 		return false
 	var missing_hp: int = _player.get_max_health() - _player.get_health()
-	var priority: Array[String] = (
-		["medkit", "first_aid", "cool_drink", "energy_drink"]
-		if missing_hp >= 40
-		else QUICK_HEAL_ORDER
-	)
+	var priority: Array[String] = []
+	if missing_hp >= 40:
+		priority.assign(["medkit", "first_aid", "cool_drink", "energy_drink"])
+	else:
+		priority.assign(QUICK_HEAL_ORDER)
 	for id: String in priority:
 		if _inventory.get_ammo_count(id) > 0:
 			if start_use_item(ItemData.create_preset(id)):

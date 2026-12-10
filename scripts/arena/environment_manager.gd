@@ -205,7 +205,7 @@ func _apply_clear_preset() -> void:
 	if _sun_light != null:
 		_sun_light.light_color = Color(1.0, 0.95, 0.88, 1.0)
 		_sun_light.light_energy = 1.25
-		_sun_light.volumetric_fog_energy = 1.0
+		_sun_light.light_volumetric_fog_energy = 1.0
 	_set_rain_active(false)
 
 
@@ -223,7 +223,7 @@ func _apply_rain_preset() -> void:
 	if _sun_light != null:
 		_sun_light.light_color = Color(0.76, 0.84, 0.94, 1.0)
 		_sun_light.light_energy = 0.65
-		_sun_light.volumetric_fog_energy = 1.0
+		_sun_light.light_volumetric_fog_energy = 1.0
 	_set_rain_active(true)
 
 
@@ -246,7 +246,7 @@ func _apply_fog_preset() -> void:
 	if _sun_light != null:
 		_sun_light.light_color = Color(0.78, 0.82, 0.88, 1.0)
 		_sun_light.light_energy = 0.85
-		_sun_light.volumetric_fog_energy = 1.6
+		_sun_light.light_volumetric_fog_energy = 1.6
 	_set_rain_active(false)
 
 
